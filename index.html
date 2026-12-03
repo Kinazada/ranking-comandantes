@@ -1,0 +1,1553 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Ranking de Comandantes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: trilho de ícones fixo à esquerda (no celular vira uma barra no topo) e conteúdo em painéis escuros.
+   Tema único e escuro: fundo quase preto azulado, títulos serifados em caixa alta, destaque dourado. */
+:root{
+  --bg:#06080D; --rail:#04060A; --surface:#0D121B; --ink:#ECE7DB; --muted:#8E99AB; --line:#1D2636; --soft:#161E2C;
+  --accent:#D39A3E; --accent-ink:#1A1105;
+  --win:#43B883; --loss:#E4655D;
+  --a:#5A9CF0; --a-ink:#06142A; --b:#EE9A4A; --b-ink:#2A1500;
+  --font-display:'Cinzel',Georgia,'Times New Roman',serif;
+  --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:14px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--rail)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mob{display:none}
+
+/* ---------- estrutura: trilho de navegação + conteúdo ---------- */
+.app{display:grid;grid-template-columns:112px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;align-self:start;height:100vh;display:flex;flex-direction:column;gap:10px;background:var(--rail);border-right:1px solid var(--line);padding:18px 10px 18px max(10px,env(safe-area-inset-left,0px));overflow-y:auto}
+.rail .logo{height:auto;max-height:72px;margin:0 auto 10px}
+.tabs{display:flex;flex-direction:column;gap:6px}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border:1px solid transparent;border-radius:10px;color:var(--muted);text-decoration:none;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;text-align:center;line-height:1.2}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current="page"]{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+.tabs svg{width:26px;height:26px;flex:none}
+.tl-s{display:none}
+.main{min-width:0;max-width:1360px;padding-block:24px 48px;padding-left:24px;padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
+.gf{display:flex;gap:10px}
+.gf label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.gf select{min-width:150px;padding:9px 10px;font-size:14px;letter-spacing:0;text-transform:none}
+h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;letter-spacing:.04em;line-height:1.1;text-transform:uppercase;text-wrap:balance}
+.sub{margin:4px 0 0;font-family:var(--font-display);color:var(--accent);letter-spacing:.22em;text-transform:uppercase;font-size:14px}
+.tag{margin:4px 0 0;color:var(--muted);font-size:13px}
+
+/* ---------- visão geral ---------- */
+.ovhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ovhead h2{margin:0}
+.ovnav{display:none;gap:6px}
+.ovrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
+.ov{flex:1 0 230px;min-width:0;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
+.ov-art{position:relative;height:160px;background:var(--g)}
+.ov-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.ov-art::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.12) 30%,rgba(0,0,0,.88));pointer-events:none}
+.ov-stripe{position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:linear-gradient(180deg,var(--c1),var(--c2))}
+.ov-badge{position:absolute;top:10px;left:14px;z-index:2;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#EDE8DC}
+.ov-pips{position:absolute;top:40px;left:14px;z-index:2;display:flex;gap:3px}
+.ov-title{position:absolute;left:14px;right:12px;bottom:10px;z-index:2;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.ov-title b{display:block;font:700 16px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.04em;overflow-wrap:anywhere}
+.ov-title small{display:block;font-size:12px;opacity:.92}
+.ov-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:12px 8px;text-align:center}
+.ov-stats small{display:flex;align-items:flex-end;justify-content:center;min-height:2.5em;line-height:1.25;color:var(--muted);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
+.ov-stats b{display:block;font:700 26px/1.15 var(--font-display);font-variant-numeric:tabular-nums}
+.ov-stats .r{color:var(--c1)}
+.ov-foot{margin-top:auto;border-top:1px solid var(--line);padding:9px 12px;color:var(--muted);font-size:12px;overflow-wrap:anywhere;min-height:2.6em}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.facts div{border-left:2px solid var(--line);padding-left:12px;min-width:0}
+.facts small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.facts b{display:block;font:700 28px/1.2 var(--font-display);font-variant-numeric:tabular-nums}
+.facts b.sm{font-size:15px;line-height:1.6}
+@media (max-width:1100px){.ovnav{display:flex}}
+
+/* ---------- jogadores (barra lateral no PC, faixa no celular) ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.side{min-width:0}
+.side-h{margin-bottom:8px}
+.pbtn{font:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.pbtn:hover{border-color:var(--accent)}
+.pb-main{display:flex;flex-direction:column;min-width:0}
+.pb-main b{font-size:15px;overflow-wrap:anywhere}
+.pb-main small{color:var(--muted);font-size:11px}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;background:rgba(8,14,22,.55);padding:12vh max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.sheet{width:min(440px,100%);max-height:76vh;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.4);overflow:hidden}
+.sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 8px}
+.sheet-h h2{margin:0}
+.xbtn{font:inherit;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+.search{margin:0 16px 8px;width:calc(100% - 32px);font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.plist{overflow-y:auto;padding:0 8px 12px;margin:0;list-style:none}
+.prow{font:inherit;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+.prow:hover,.prow:focus-visible{background:var(--soft)}
+.prow[aria-current="true"]{background:var(--soft);box-shadow:inset 3px 0 0 var(--accent)}
+.pr-main{display:flex;flex-direction:column;min-width:0}
+.pr-main b{overflow-wrap:anywhere}
+.pr-main small{color:var(--muted);font-size:11px}
+.pr-rate{font:700 16px var(--font-display);font-variant-numeric:tabular-nums}
+.plist .empty{padding:14px 10px}
+.logo{display:block;height:64px;width:auto;max-width:100%;margin-bottom:10px}
+.pcol{display:flex;flex-direction:column;min-width:0}
+.fbar{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:end;margin-top:6px}
+.fbar label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600;min-width:0}
+.fbar label.mob{display:none}
+.fbar input[type=search]{font:inherit;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.fbar select{width:100%;padding:9px 10px}
+.cfil{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:14px}
+.ctog{display:flex;gap:6px;flex-wrap:wrap}
+.ctog button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;background:transparent;padding:2px;cursor:pointer;opacity:.4}
+.ctog button:hover{opacity:.75}
+.ctog button[aria-pressed="true"]{opacity:1;border-color:var(--accent)}
+.ctog .pip{width:100%;height:100%;display:block}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.kpis .cmd{border-top:0;padding:0}
+@media (max-width:1000px){.kpis{grid-template-columns:minmax(0,1fr)}}
+.sortb{font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;background:none;border:0;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.sortb:hover{color:var(--ink)}
+th.n .sortb{flex-direction:row-reverse}
+th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--ink)}
+.card{margin:0 auto 14px;width:min(200px,100%);aspect-ratio:5/7;border-radius:10px;position:relative;overflow:hidden;background:var(--g);outline:3px solid var(--line);outline-offset:3px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.card.a{outline-color:var(--a)} .card.b{outline-color:var(--b)}
+.cfb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55))}
+.cfb .cn{font:700 15px/1.25 var(--font-display)}
+.cfb .cp{display:flex;gap:3px;flex-wrap:wrap}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:12px}
+select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
+@media (min-width:900px){
+  .layout{grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start}
+  .side{position:sticky;top:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+  .side .field{flex-direction:column;align-items:flex-start;border-top:1px solid var(--line);padding-top:12px}
+  .side .field select{width:100%}
+}
+
+/* ---------- painéis ---------- */
+.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.full{margin-bottom:16px}
+.panel h2{font-family:var(--font-display);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin:0 0 6px}
+.lbl{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+
+.sum{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-bottom:12px}
+.donut{width:120px;height:120px;flex:none}
+.dn{fill:var(--ink);font:700 22px var(--font-display)}
+.dl{fill:var(--muted);font:500 10px var(--font-body);letter-spacing:.06em;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:repeat(3,auto);gap:4px 22px}
+.stats div{display:flex;flex-direction:column}
+.stats b{font:700 30px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.stats small{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.stats .w{color:var(--win)} .stats .l{color:var(--loss)}
+
+.cmd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.panel h2 + .cmd{border-top:0}
+.name{font-weight:600;overflow-wrap:anywhere;line-height:1.3;margin:1px 0}
+.name.mut{color:var(--muted);font-weight:500}
+.sub2{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--muted);font-size:12px}
+.metric{text-align:right}
+.metric b{display:block;font:700 28px/1 var(--font-display);font-variant-numeric:tabular-nums}
+.metric small{color:var(--muted);font-size:11px}
+.tile{width:46px;height:64px;border-radius:5px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 -26px 22px -12px rgba(0,0,0,.45)}
+.tile b{font:700 15px var(--font-display);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.7)}
+.tile.ghost{background:var(--soft);box-shadow:none}
+.pipsbox{width:54px;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;min-height:46px}
+.pip{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
+.pip.big{width:24px;height:24px}
+
+/* ---------- tabelas (PC) e listas (celular) ---------- */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.n{text-align:right} th.n{text-align:right}
+.nw{white-space:nowrap}
+.dim{color:var(--muted)}
+.res{display:inline-block;font-weight:600;font-size:12px;padding:2px 10px;border-radius:999px;white-space:nowrap}
+.res.win{color:var(--win);background:color-mix(in srgb,var(--win) 15%,transparent)}
+.res.loss{color:var(--loss);background:color-mix(in srgb,var(--loss) 15%,transparent)}
+.rb{display:flex;align-items:center;gap:8px;min-width:130px}
+.rb .track{flex:1;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.rb i{display:block;height:100%;background:var(--accent)}
+.rb span.v{width:38px;text-align:right}
+.gi{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.gi:first-child{border-top:0}
+.gi-main{min-width:0;flex:1}
+.gi-name{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+.gi-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:12px;margin-top:3px}
+.gi-opp{color:var(--muted);font-size:12px;margin-top:2px;overflow-wrap:anywhere}
+.gi .rb{min-width:0;margin-top:7px}
+.gi .metric b{font-size:20px}
+.ab{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px}
+.ab.a{background:var(--a);color:var(--a-ink)} .ab.b{background:var(--b);color:var(--b-ink)} .ab.o{background:var(--soft);color:var(--muted)}
+
+/* ---------- comparativo ---------- */
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:end}
+.pick label{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:600;min-width:0}
+.pick select{width:100%;font-size:14px;padding:10px;border-top-width:4px}
+#selA{border-top-color:var(--a)} #selB{border-top-color:var(--b)}
+.btn{font:inherit;font-weight:600;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.verdict{font:700 clamp(18px,3.4vw,24px)/1.25 var(--font-display);margin:16px 0 4px;text-wrap:balance}
+.vs{display:flex;height:46px;border-radius:8px;overflow:hidden;background:var(--soft);margin:12px 0 8px}
+.vs div{display:flex;align-items:center;justify-content:center;font:700 18px var(--font-display);min-width:0}
+.vs .sa{background:var(--a);color:var(--a-ink)} .vs .sb{background:var(--b);color:var(--b-ink)} .vs .so{background:var(--line);color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:14px}
+.two .cmd{border-top:0;padding:0}
+.who{font-weight:600}
+.who.a{color:var(--a)} .who.b{color:var(--b)}
+.empty{color:var(--muted);padding:24px 4px}
+
+/* ---------- dados ---------- */
+.data p{margin:6px 0}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+details{margin-top:6px;color:var(--muted)}
+summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details ul{margin:8px 0 0;padding-left:18px}
+#msg{min-height:1.4em}
+#msg.err{color:var(--loss)}
+
+/* ---------- CELULAR ---------- */
+@media (max-width:760px){
+  .desk{display:none!important}
+  .mob{display:block}
+  body{font-size:15px}
+
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;height:auto;flex-direction:row;align-items:center;gap:8px;border-right:0;border-bottom:1px solid var(--line);overflow:visible;padding:8px max(10px,env(safe-area-inset-right,0px)) 8px max(10px,env(safe-area-inset-left,0px))}
+  .rail .logo{height:38px;max-height:38px;width:auto;margin:0 4px 0 0;flex:none}
+  .tabs{flex-direction:row;flex:1;gap:4px;min-width:0}
+  .tabs a{flex:1;min-width:0;padding:6px 2px;gap:3px;font-size:10px;letter-spacing:.03em}
+  .tabs svg{width:22px;height:22px}
+  .tl-l{display:none}
+  .tl-s{display:inline}
+
+  .main{padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
+  .top{margin-bottom:12px}
+  .gf{width:100%}
+  .gf label{flex:1;min-width:0}
+  .gf select{min-width:0;width:100%}
+  h1{font-size:22px}
+  .sub{font-size:12px}
+
+  .side-h{display:none}
+  .side .field{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px}
+  .modal{padding-top:8vh}
+  .card{width:min(170px,60%)}
+  .fbar{grid-template-columns:minmax(0,1fr)}
+  .fbar label.mob{display:flex}
+  .kpis{gap:12px;margin-bottom:12px}
+  .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ov{flex-basis:78%}
+
+  .grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
+  .panel{padding:14px}
+  .full{margin-bottom:12px}
+  .sum{flex-wrap:nowrap;gap:16px}
+  .donut{width:104px;height:104px}
+  .stats{grid-template-columns:1fr;gap:8px;flex:1}
+  .stats div{flex-direction:row;align-items:baseline;gap:8px}
+  .stats b{font-size:24px;min-width:34px}
+  .stats small{margin-top:0}
+  .tile{width:40px;height:56px}
+  .metric b{font-size:24px}
+
+  .pick{grid-template-columns:minmax(0,1fr);gap:10px}
+  .pick .btn{width:100%;padding:11px}
+  .vs{height:54px}
+  .two{grid-template-columns:minmax(0,1fr);gap:14px}
+  .actions .btn{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="rail" aria-label="Páginas">
+    <img class="logo" id="logo" alt="Magic: The Gathering" hidden>
+    <div class="tabs">
+      <a href="#geral" id="tab-geral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-7M12 20V5M19 20v-10"/></svg><span class="tl-l">Visão geral</span><span class="tl-s">Geral</span></a>
+      <a href="#jogador" id="tab-jogador"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span class="tl-l">Jogador</span><span class="tl-s">Jogador</span></a>
+      <a href="#comandantes" id="tab-comandantes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="tl-l">Comandantes</span><span class="tl-s">Comandantes</span></a>
+      <a href="#comparativo" id="tab-comparativo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg><span class="tl-l">Comparativo</span><span class="tl-s">Comparar</span></a>
+    </div>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <div>
+        <h1>Ranking de Comandantes</h1>
+        <p class="sub">Commander</p>
+      </div>
+      <div class="gf" id="gf"></div>
+    </header>
+
+    <main id="view"></main>
+
+  <section class="panel data" id="dataPanel" aria-label="Dados">
+    <h2>Dados</h2>
+    <p id="srcLine"></p>
+    <div class="actions">
+      <button class="btn pri" id="refreshBtn" type="button" hidden>Atualizar dados</button>
+      <button class="btn pri" id="importBtn" type="button">Importar CSV da planilha</button>
+      <button class="btn" id="resetBtn" type="button">Voltar ao exemplo</button>
+      <input id="csvFile" type="file" accept=".csv,.txt,text/csv" hidden>
+    </div>
+    <p id="msg" role="status"></p>
+    <details>
+      <summary>Como montar o CSV</summary>
+      <ul>
+        <li>Use a aba BASE publicada como CSV, ou salve a aba como CSV no Excel.</li>
+        <li>Colunas lidas: PILOTO, COMANDANTE, CUSTO DE MANA, CORES (nomes como Golgari, Mono White ou Five Color), DATA DO JOGO, Nº DO JOGO, FORMATO, TEMPORADA, VITORIA (1 ou 0), DERROTA e OPONENTE 1 a 4.</li>
+        <li>Cada linha é um piloto numa partida. Linhas com o mesmo número de jogo formam a mesma mesa.</li>
+        <li>Colunas extras (liga, como venceu, primeiro a jogar) são ignoradas por enquanto.</li>
+      </ul>
+    </details>
+  </section>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden></div>
+
+<script type="text/csv" id="sample">PILOTO,COMANDANTE,CUSTO DE MANA,CORES,DATA DO JOGO,Nº DO JOGO,FORMATO,VITORIA,DERROTA,LIGA,COMO VENCEU,PRIMEIRO A JOGAR?,QTD DE GAMES,TEMPORADA,OPONENTE 1,OPONENTE 2,OPONENTE 3,OPONENTE 4
+KINA,"SHELOB, CHILDREN OF UNGOLIANT",6,GOLGARI,05/06/2025,1,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,GHYRSON STARN,"GIADA, FONT OF HOPE",RATADRABIK OF URBORG,
+DOUGLAS,GHYRSON STARN,3,IZZET,05/06/2025,1,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"SHELOB, CHILDREN OF UNGOLIANT","GIADA, FONT OF HOPE",RATADRABIK OF URBORG,
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,05/06/2025,1,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,GHYRSON STARN,"SHELOB, CHILDREN OF UNGOLIANT",RATADRABIK OF URBORG,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,05/06/2025,1,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,GHYRSON STARN,"SHELOB, CHILDREN OF UNGOLIANT","GIADA, FONT OF HOPE",
+KINA,"SHELOB, CHILDREN OF UNGOLIANT",6,GOLGARI,05/06/2025,2,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"JODAH, THE UNIFIER","GISHATH, SUN'S AVATAR",RATADRABIK OF URBORG,
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,05/06/2025,2,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"SHELOB, CHILDREN OF UNGOLIANT","GISHATH, SUN'S AVATAR",RATADRABIK OF URBORG,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,05/06/2025,2,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"JODAH, THE UNIFIER","SHELOB, CHILDREN OF UNGOLIANT",RATADRABIK OF URBORG,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,05/06/2025,2,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"JODAH, THE UNIFIER","SHELOB, CHILDREN OF UNGOLIANT","GISHATH, SUN'S AVATAR",
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,12/06/2025,3,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,THE MIMEOPLASM,"GARGOS, VICIOUS WATCHER",,
+RENE,THE MIMEOPLASM,5,SULTAI,12/06/2025,3,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"ZAXARA, THE EXEMPLARY","GARGOS, VICIOUS WATCHER",,
+RAUL,"GARGOS, VICIOUS WATCHER",6,MONO GREEN,12/06/2025,3,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE MIMEOPLASM,"ZAXARA, THE EXEMPLARY",,
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,12/06/2025,4,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"OMNATH, LOCUS OF RAGE","GARGOS, VICIOUS WATCHER",,
+RENE,"OMNATH, LOCUS OF RAGE",7,GRUUL,12/06/2025,4,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ZAXARA, THE EXEMPLARY","KOMA, COSMOS SERPENT",,
+RAUL,"KOMA, COSMOS SERPENT",7,SIMIC,12/06/2025,4,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"OMNATH, LOCUS OF RAGE","ZAXARA, THE EXEMPLARY",,
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,12/06/2025,5,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"OMNATH, LOCUS OF RAGE",URENI OF THE UNWRITTEN,,
+RENE,"OMNATH, LOCUS OF RAGE",7,GRUUL,12/06/2025,5,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ZAXARA, THE EXEMPLARY",URENI OF THE UNWRITTEN,,
+RAUL,URENI OF THE UNWRITTEN,7,TEMUR,12/06/2025,5,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"OMNATH, LOCUS OF RAGE","ZAXARA, THE EXEMPLARY",,
+KINA,"ZINNIA, VALLEY'S VOICE",3,JESKAI,13/06/2025,6,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LATHRIL, BLADE OF THE ELVES",EDGAR MARKOV,"SHELOB, CHILDREN OF UNGOLIANT",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,13/06/2025,6,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,EDGAR MARKOV,"SHELOB, CHILDREN OF UNGOLIANT","ZINNIA, VALLEY'S VOICE",
+DOUGLAS,EDGAR MARKOV,6,MARDU,13/06/2025,6,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"LATHRIL, BLADE OF THE ELVES","SHELOB, CHILDREN OF UNGOLIANT","ZINNIA, VALLEY'S VOICE",
+RAUL,"SHELOB, CHILDREN OF UNGOLIANT",6,GOLGARI,13/06/2025,6,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"LATHRIL, BLADE OF THE ELVES",EDGAR MARKOV,"ZINNIA, VALLEY'S VOICE",
+KINA,"ZINNIA, VALLEY'S VOICE",3,JESKAI,13/06/2025,7,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"GISHATH, SUN'S AVATAR","CLOUD, EX-SOLDIER","JODAH, THE UNIFIER",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,13/06/2025,7,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"CLOUD, EX-SOLDIER","JODAH, THE UNIFIER","ZINNIA, VALLEY'S VOICE",
+RAUL,"CLOUD, EX-SOLDIER",5,NAYA,13/06/2025,7,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"GISHATH, SUN'S AVATAR","JODAH, THE UNIFIER","ZINNIA, VALLEY'S VOICE",
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,13/06/2025,7,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"GISHATH, SUN'S AVATAR","CLOUD, EX-SOLDIER","ZINNIA, VALLEY'S VOICE",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,13/06/2025,8,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"GISHATH, SUN'S AVATAR","ZAXARA, THE EXEMPLARY","SHORIKAI, GENESIS ENGINE",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,13/06/2025,8,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"FEATHER, THE REDEEMED","ZAXARA, THE EXEMPLARY","SHORIKAI, GENESIS ENGINE",
+RAUL,"ZAXARA, THE EXEMPLARY",4,SULTAI,13/06/2025,8,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"FEATHER, THE REDEEMED","GISHATH, SUN'S AVATAR","SHORIKAI, GENESIS ENGINE",
+DOUGLAS,"SHORIKAI, GENESIS ENGINE",4,AZORIUS,13/06/2025,8,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"FEATHER, THE REDEEMED","GISHATH, SUN'S AVATAR","ZAXARA, THE EXEMPLARY",
+KINA,"CLOUD, EX-SOLDIER",5,NAYA,13/06/2025,9,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,GHYRSON STARN,"NEKUSAR, THE MINDRAZER","ZAXARA, THE EXEMPLARY",
+DOUGLAS,GHYRSON STARN,3,IZZET,13/06/2025,9,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"CLOUD, EX-SOLDIER","NEKUSAR, THE MINDRAZER","ZAXARA, THE EXEMPLARY",
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,13/06/2025,9,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"CLOUD, EX-SOLDIER",GHYRSON STARN,"ZAXARA, THE EXEMPLARY",
+RAUL,"ZAXARA, THE EXEMPLARY",4,SULTAI,13/06/2025,9,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"CLOUD, EX-SOLDIER",GHYRSON STARN,"ZAXARA, THE EXEMPLARY",
+KINA,"CLOUD, EX-SOLDIER",5,NAYA,13/06/2025,10,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,GHYRSON STARN,"NEKUSAR, THE MINDRAZER","GIADA, FONT OF HOPE",
+DOUGLAS,GHYRSON STARN,3,IZZET,13/06/2025,10,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"CLOUD, EX-SOLDIER","NEKUSAR, THE MINDRAZER","GIADA, FONT OF HOPE",
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,13/06/2025,10,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"CLOUD, EX-SOLDIER",GHYRSON STARN,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,13/06/2025,10,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"CLOUD, EX-SOLDIER",GHYRSON STARN,"NEKUSAR, THE MINDRAZER",
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,13/06/2025,11,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,GHYRSON STARN,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+DOUGLAS,GHYRSON STARN,3,IZZET,13/06/2025,11,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,THE INFAMOUS CRUELCLAW,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,13/06/2025,11,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,THE INFAMOUS CRUELCLAW,GHYRSON STARN,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,13/06/2025,11,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,THE INFAMOUS CRUELCLAW,GHYRSON STARN,"LATHRIL, BLADE OF THE ELVES",
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,13/06/2025,12,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,GHYRSON STARN,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+DOUGLAS,GHYRSON STARN,3,IZZET,13/06/2025,12,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"ZAXARA, THE EXEMPLARY","LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,13/06/2025,12,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,GHYRSON STARN,"ZAXARA, THE EXEMPLARY","GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,13/06/2025,12,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,GHYRSON STARN,"ZAXARA, THE EXEMPLARY","ZAXARA, THE EXEMPLARY",
+DOUGLAS,EDGAR MARKOV,6,MARDU,25/06/2025,13,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,RATADRABIK OF URBORG,"CAESAR, LEGION'S EMPEROR","KWAIN, ITINERANT MEDDLER",VIVI ORNITIER
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,25/06/2025,13,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,EDGAR MARKOV,"CAESAR, LEGION'S EMPEROR","KWAIN, ITINERANT MEDDLER",VIVI ORNITIER
+RAUL RAIZ,"CAESAR, LEGION'S EMPEROR",4,MARDU,25/06/2025,13,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,EDGAR MARKOV,RATADRABIK OF URBORG,"KWAIN, ITINERANT MEDDLER",VIVI ORNITIER
+RODRIGO RAIZ,"KWAIN, ITINERANT MEDDLER",2,AZORIUS,25/06/2025,13,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,EDGAR MARKOV,"CAESAR, LEGION'S EMPEROR",RATADRABIK OF URBORG,VIVI ORNITIER
+KINA,VIVI ORNITIER,3,IZZET,25/06/2025,13,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,EDGAR MARKOV,"CAESAR, LEGION'S EMPEROR",RATADRABIK OF URBORG,"KWAIN, ITINERANT MEDDLER"
+DOUGLAS,"CLOUD, EX-SOLDIER",5,NAYA,25/06/2025,14,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"YURIKO, THE TIGER'S SHADOW","SHIREI, SHIZO'S CARETAKER","ZHULODOK, VOID GORGER","ZAXARA, THE EXEMPLARY"
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,25/06/2025,14,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"CLOUD, EX-SOLDIER","SHIREI, SHIZO'S CARETAKER","ZHULODOK, VOID GORGER","ZAXARA, THE EXEMPLARY"
+RAUL RAIZ,"SHIREI, SHIZO'S CARETAKER",5,MONO BLACK,25/06/2025,14,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"CLOUD, EX-SOLDIER","YURIKO, THE TIGER'S SHADOW","ZHULODOK, VOID GORGER","ZAXARA, THE EXEMPLARY"
+RODRIGO RAIZ,"ZHULODOK, VOID GORGER",6,COLORLESS,25/06/2025,14,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"CLOUD, EX-SOLDIER","YURIKO, THE TIGER'S SHADOW","SHIREI, SHIZO'S CARETAKER","ZAXARA, THE EXEMPLARY"
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,25/06/2025,14,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"CLOUD, EX-SOLDIER","YURIKO, THE TIGER'S SHADOW","SHIREI, SHIZO'S CARETAKER","ZHULODOK, VOID GORGER"
+DOUGLAS,"CLOUD, EX-SOLDIER",5,NAYA,25/06/2025,15,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,RATADRABIK OF URBORG,"ARNA KENNERÜD, SKYCAPTAIN","ZHULODOK, VOID GORGER","ZINNIA, VALLEY'S VOICE"
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,25/06/2025,15,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"CLOUD, EX-SOLDIER","ARNA KENNERÜD, SKYCAPTAIN","ZHULODOK, VOID GORGER","ZINNIA, VALLEY'S VOICE"
+RAUL RAIZ,"ARNA KENNERÜD, SKYCAPTAIN",5,ESPER,25/06/2025,15,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"CLOUD, EX-SOLDIER",RATADRABIK OF URBORG,"ZHULODOK, VOID GORGER","ZINNIA, VALLEY'S VOICE"
+RODRIGO RAIZ,"ZHULODOK, VOID GORGER",6,COLORLESS,25/06/2025,15,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"CLOUD, EX-SOLDIER",RATADRABIK OF URBORG,"ARNA KENNERÜD, SKYCAPTAIN","ZINNIA, VALLEY'S VOICE"
+KINA,"ZINNIA, VALLEY'S VOICE",3,JESKAI,25/06/2025,15,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"CLOUD, EX-SOLDIER",RATADRABIK OF URBORG,"ARNA KENNERÜD, SKYCAPTAIN","ZHULODOK, VOID GORGER"
+KINA,VIVI ORNITIER,3,IZZET,02/07/2025,16,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,EDGAR MARKOV,"ZIMONE, MYSTERY UNRAVALER",,
+DOUGLAS,EDGAR MARKOV,6,MARDU,02/07/2025,16,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,VIVI ORNITIER,"ZIMONE, MYSTERY UNRAVALER",,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,02/07/2025,16,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,VIVI ORNITIER,EDGAR MARKOV,,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,02/07/2025,17,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"JODAH, THE UNIFIER","ZIMONE, MYSTERY UNRAVALER","MYREL, SHIELD OF ARGIVE",
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,02/07/2025,17,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,THE INFAMOUS CRUELCLAW,"ZIMONE, MYSTERY UNRAVALER","MYREL, SHIELD OF ARGIVE",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,02/07/2025,17,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,THE INFAMOUS CRUELCLAW,"JODAH, THE UNIFIER","MYREL, SHIELD OF ARGIVE",
+IGOR RAIZ,"MYREL, SHIELD OF ARGIVE",4,MONO WHITE,02/07/2025,17,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE INFAMOUS CRUELCLAW,"JODAH, THE UNIFIER","ZIMONE, MYSTERY UNRAVALER",
+KINA,TOM BOMBADIL,5,FIVE COLOR,03/07/2025,18,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"KUJA, GENOME SORCERER","OLORO, AGELESS ASCETIC","AMINATOU, VEIL PIERCER",
+MARIO,"KUJA, GENOME SORCERER",4,RAKDOS,03/07/2025,18,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,TOM BOMBADIL,"OLORO, AGELESS ASCETIC","AMINATOU, VEIL PIERCER",
+RENE,"OLORO, AGELESS ASCETIC",6,ESPER,03/07/2025,18,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,TOM BOMBADIL,"KUJA, GENOME SORCERER","AMINATOU, VEIL PIERCER",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,03/07/2025,18,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,TOM BOMBADIL,"KUJA, GENOME SORCERER","OLORO, AGELESS ASCETIC",
+KINA,THE MINDSKINNER,3,MONO BLUE,03/07/2025,19,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE WANDERING MINISTREL,"ANIMAR, SOUL OF ELEMENTS",,
+MARIO,THE WANDERING MINISTREL,2,FIVE COLOR,03/07/2025,19,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,THE MINDSKINNER,"ANIMAR, SOUL OF ELEMENTS",,
+RENE,"ANIMAR, SOUL OF ELEMENTS",3,TEMUR,03/07/2025,19,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,THE MINDSKINNER,THE WANDERING MINISTREL,,
+KINA,"ANIM PAKAL, THOUSANDTH MOON",3,BOROS,03/07/2025,20,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"AMINATOU, VEIL PIERCER","ANIMAR, SOUL OF ELEMENTS",,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,03/07/2025,20,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"ANIM PAKAL, THOUSANDTH MOON","ANIMAR, SOUL OF ELEMENTS",,
+RENE,"ANIMAR, SOUL OF ELEMENTS",3,TEMUR,03/07/2025,20,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ANIM PAKAL, THOUSANDTH MOON","AMINATOU, VEIL PIERCER",,
+KINA,THE FIRST SLIVER,5,FIVE COLOR,03/07/2025,21,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"MR. HOUSE, PRESIDENT AND CEO ","ARCADES, THE STRATEGIST","AMINATOU, VEIL PIERCER",
+RENE,"MR. HOUSE, PRESIDENT AND CEO ",3,MARDU,03/07/2025,21,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,THE FIRST SLIVER,"ARCADES, THE STRATEGIST","AMINATOU, VEIL PIERCER",
+RAUL,"ARCADES, THE STRATEGIST",4,BANT,03/07/2025,21,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE FIRST SLIVER,"MR. HOUSE, PRESIDENT AND CEO ","AMINATOU, VEIL PIERCER",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,03/07/2025,21,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,THE FIRST SLIVER,"MR. HOUSE, PRESIDENT AND CEO ","ARCADES, THE STRATEGIST",
+KINA,"STORM, FORCE OF NATURE",4,TEMUR,03/07/2025,22,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"MR. HOUSE, PRESIDENT AND CEO ","ATRAXA, GRAND UNIFIER",GHYRSON STARN,THE WANDERING MINISTREL
+RENE,"MR. HOUSE, PRESIDENT AND CEO ",3,MARDU,03/07/2025,22,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"STORM, FORCE OF NATURE","ATRAXA, GRAND UNIFIER",GHYRSON STARN,THE WANDERING MINISTREL
+RAUL,"ATRAXA, GRAND UNIFIER",7,WITCH-MAW,03/07/2025,22,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"STORM, FORCE OF NATURE","MR. HOUSE, PRESIDENT AND CEO ",GHYRSON STARN,THE WANDERING MINISTREL
+DOUGLAS,GHYRSON STARN,3,IZZET,03/07/2025,22,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"STORM, FORCE OF NATURE","MR. HOUSE, PRESIDENT AND CEO ","ATRAXA, GRAND UNIFIER",THE WANDERING MINISTREL
+MARIO,THE WANDERING MINISTREL,2,FIVE COLOR,03/07/2025,22,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"STORM, FORCE OF NATURE","MR. HOUSE, PRESIDENT AND CEO ","ATRAXA, GRAND UNIFIER",GHYRSON STARN
+KINA,"CLOUD, EX-SOLDIER",5,NAYA,03/07/2025,23,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,THE WANDERING MINISTREL,"XYRIS, THE WRITHING STORM",,
+MARIO,THE WANDERING MINISTREL,2,FIVE COLOR,03/07/2025,23,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"CLOUD, EX-SOLDIER","XYRIS, THE WRITHING STORM",,
+RENE,"XYRIS, THE WRITHING STORM",5,TEMUR,03/07/2025,23,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"CLOUD, EX-SOLDIER",THE WANDERING MINISTREL,,
+KINA,"CLOUD, EX-SOLDIER",5,NAYA,03/07/2025,24,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LIGHTNING, ARMY OF ONE","CAESAR, LEGION'S EMPEROR","AMINATOU, VEIL PIERCER",
+MARIO,"LIGHTNING, ARMY OF ONE",3,BOROS,03/07/2025,24,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"CLOUD, EX-SOLDIER","CAESAR, LEGION'S EMPEROR","AMINATOU, VEIL PIERCER",
+RENE,"CAESAR, LEGION'S EMPEROR",4,MARDU,03/07/2025,24,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"CLOUD, EX-SOLDIER","LIGHTNING, ARMY OF ONE","AMINATOU, VEIL PIERCER",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,03/07/2025,24,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"LIGHTNING, ARMY OF ONE","CAESAR, LEGION'S EMPEROR","CLOUD, EX-SOLDIER",
+KINA,"TIFA, MARTIAL ARTIST",4,NAYA,03/07/2025,25,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,TIFA LOCKHART,"TERRA, MAGICAL ADEPT",,
+RENE,TIFA LOCKHART,2,MONO GREEN,03/07/2025,25,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"TIFA, MARTIAL ARTIST","TERRA, MAGICAL ADEPT",,
+DOUGLAS,"TERRA, MAGICAL ADEPT",3,GRUUL,03/07/2025,25,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,TIFA LOCKHART,"TIFA, MARTIAL ARTIST",,
+GABRIEL RJ,"SAURON, THE DARK LORD",6,GRIXIS,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ARCADES, THE STRATEGIST","KARLACH, FURY OF AVERNUS + RAISED BY GIANTS","INDOMUNIS REX, ALPHA",
+RENE,"ARCADES, THE STRATEGIST",4,BANT,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"SAURON, THE DARK LORD","KARLACH, FURY OF AVERNUS + RAISED BY GIANTS","INDOMUNIS REX, ALPHA",
+DOUGLAS,"KARLACH, FURY OF AVERNUS + RAISED BY GIANTS",11,GRUUL,17/07/2025,26,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ARCADES, THE STRATEGIST","SAURON, THE DARK LORD","INDOMUNIS REX, ALPHA",
+RAUL,"INDOMUNIS REX, ALPHA",5,SULTAI,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ARCADES, THE STRATEGIST","KARLACH, FURY OF AVERNUS + RAISED BY GIANTS","SAURON, THE DARK LORD",
+GABRIEL RJ,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"LUMRA, BELLOW OF THE WOODS","ARAGORN, THE UNITER","KONA, RESCUE BEASTIE",
+KINA,"LUMRA, BELLOW OF THE WOODS",6,MONO GREEN,17/07/2025,26,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","ARAGORN, THE UNITER","KONA, RESCUE BEASTIE",
+DOUGLAS,"ARAGORN, THE UNITER",4,INK-TREADER,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","LUMRA, BELLOW OF THE WOODS","KONA, RESCUE BEASTIE",
+RAUL,"KONA, RESCUE BEASTIE",4,MONO GREEN,17/07/2025,26,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","LUMRA, BELLOW OF THE WOODS","ARAGORN, THE UNITER",
+GABRIEL RJ,"SEPHIROTH, FABLED SOLDIER",3,MONO BLACK,17/07/2025,27,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"BLIM, COMEDIC GENIUS","ARAGORN, THE UNITER","KORVOLD, FAE-CURSED KING",
+KINA,"BLIM, COMEDIC GENIUS",4,RAKDOS,17/07/2025,27,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"SEPHIROTH, FABLED SOLDIER","ARAGORN, THE UNITER","KORVOLD, FAE-CURSED KING",
+DOUGLAS,"ARAGORN, THE UNITER",4,INK-TREADER,17/07/2025,27,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"BLIM, COMEDIC GENIUS","SEPHIROTH, FABLED SOLDIER","KORVOLD, FAE-CURSED KING",
+RAUL,"KORVOLD, FAE-CURSED KING",5,JUND,17/07/2025,27,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"BLIM, COMEDIC GENIUS","SEPHIROTH, FABLED SOLDIER","ARAGORN, THE UNITER",
+KINA,"ZINNIA, VALLEY'S VOICE",3,JESKAI,23/07/2025,28,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,GHYRSON STARN,TIFA LOCKHART,,
+DOUGLAS,GHYRSON STARN,3,IZZET,23/07/2025,28,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"ZINNIA, VALLEY'S VOICE",TIFA LOCKHART,,
+RAUL,TIFA LOCKHART,2,MONO GREEN,23/07/2025,28,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ZINNIA, VALLEY'S VOICE",GHYRSON STARN,,
+KINA,THE UR-DRAGON,9,FIVE COLOR,23/07/2025,29,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"AMINATOU, VEIL PIERCER",EDGAR MARKOV,,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,23/07/2025,29,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,THE UR-DRAGON,EDGAR MARKOV,,
+RAUL,EDGAR MARKOV,6,MARDU,23/07/2025,29,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE UR-DRAGON,"AMINATOU, VEIL PIERCER",,
+KINA,VIVI ORNITIER,3,IZZET,23/07/2025,30,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"LIESA, SHROUD OF DUSK","ATRAXA, PRAETOR'S VOICE",,
+DOUGLAS,"LIESA, SHROUD OF DUSK",5,ORZHOV,23/07/2025,30,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,VIVI ORNITIER,"ATRAXA, PRAETOR'S VOICE",,
+RAUL,"ATRAXA, PRAETOR'S VOICE",4,WITCH-MAW,23/07/2025,30,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,VIVI ORNITIER,"LIESA, SHROUD OF DUSK",,
+KINA,VIVI ORNITIER,3,IZZET,24/07/2025,31,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"AMINATOU, VEIL PIERCER","ATRAXA, PRAETOR'S VOICE","SQUALL, SEED MERCENARY",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,24/07/2025,31,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,VIVI ORNITIER,"ATRAXA, PRAETOR'S VOICE","SQUALL, SEED MERCENARY",
+RAUL,"ATRAXA, PRAETOR'S VOICE",4,WITCH-MAW,24/07/2025,31,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,VIVI ORNITIER,"AMINATOU, VEIL PIERCER","SQUALL, SEED MERCENARY",
+GABRIEL RJ,"SQUALL, SEED MERCENARY",4,ORZHOV,24/07/2025,31,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,VIVI ORNITIER,"AMINATOU, VEIL PIERCER","ATRAXA, PRAETOR'S VOICE",
+KINA,"ISSHIN, TWO HEAVENS AS ONE",3,MARDU,24/07/2025,32,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,REAPER KING,"KORVOLD, FAE-CURSED KING","CLOUD, MIDGAR MERCENARY",
+DOUGLAS,REAPER KING,5,FIVE COLOR,24/07/2025,32,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ISSHIN, TWO HEAVENS AS ONE","KORVOLD, FAE-CURSED KING","CLOUD, MIDGAR MERCENARY",
+RAUL,"KORVOLD, FAE-CURSED KING",5,JUND,24/07/2025,32,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ISSHIN, TWO HEAVENS AS ONE",REAPER KING,"CLOUD, MIDGAR MERCENARY",
+GABRIEL RJ,"CLOUD, MIDGAR MERCENARY",2,MONO WHITE,24/07/2025,32,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ISSHIN, TWO HEAVENS AS ONE",REAPER KING,"KORVOLD, FAE-CURSED KING",
+GABRIEL RJ,"INSPIRIT, FLAGSHIP VESSEL",3,JESKAI,25/07/2025,33,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"MULDROTHA, THE GRAVETIDE","ATRAXA, PRAETOR'S VOICE",,
+DOUGLAS,"MULDROTHA, THE GRAVETIDE",6,SULTAI,25/07/2025,33,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"INSPIRIT, FLAGSHIP VESSEL","ATRAXA, PRAETOR'S VOICE",,
+RAUL,"ATRAXA, PRAETOR'S VOICE",4,WITCH-MAW,25/07/2025,33,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"MULDROTHA, THE GRAVETIDE","INSPIRIT, FLAGSHIP VESSEL",,
+GABRIEL RJ,"SQUALL, SEED MERCENARY",4,ORZHOV,25/07/2025,34,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,GORO-GORO AND SATORU,"ZHULODOK, VOID GORGER",,
+DOUGLAS,GORO-GORO AND SATORU,3,GRIXIS,25/07/2025,34,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"SQUALL, SEED MERCENARY","ZHULODOK, VOID GORGER",,
+RAUL,"ZHULODOK, VOID GORGER",6,COLORLESS,25/07/2025,34,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"SQUALL, SEED MERCENARY",GORO-GORO AND SATORU,,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,30/07/2025,35,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,GHYRSON STARN,THE MIMEOPLASM,,
+DOUGLAS,GHYRSON STARN,3,IZZET,30/07/2025,35,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"YURIKO, THE TIGER'S SHADOW",THE MIMEOPLASM,,
+RENE,THE MIMEOPLASM,5,SULTAI,30/07/2025,35,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,30/07/2025,36,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,GHYRSON STARN,THE MIMEOPLASM,,
+DOUGLAS,GHYRSON STARN,3,IZZET,30/07/2025,36,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"YURIKO, THE TIGER'S SHADOW",THE MIMEOPLASM,,
+RENE,THE MIMEOPLASM,5,SULTAI,30/07/2025,36,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,30/07/2025,37,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,GHYRSON STARN,THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,
+DOUGLAS,GHYRSON STARN,3,IZZET,30/07/2025,37,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"YURIKO, THE TIGER'S SHADOW",THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,
+RENE,THE MIMEOPLASM,5,SULTAI,30/07/2025,37,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,THE INFAMOUS CRUELCLAW,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/07/2025,37,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,THE MIMEOPLASM,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,30/07/2025,38,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,GHYRSON STARN,THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,
+DOUGLAS,GHYRSON STARN,3,IZZET,30/07/2025,38,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"YURIKO, THE TIGER'S SHADOW",THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,
+RENE,THE MIMEOPLASM,5,SULTAI,30/07/2025,38,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,THE INFAMOUS CRUELCLAW,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/07/2025,38,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"YURIKO, THE TIGER'S SHADOW",GHYRSON STARN,THE MIMEOPLASM,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,30/07/2025,39,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"SHORIKAI, GENESIS ENGINE","GISHATH, SUN'S AVATAR",THE INFAMOUS CRUELCLAW,
+DOUGLAS,"SHORIKAI, GENESIS ENGINE",4,AZORIUS,30/07/2025,39,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,RATADRABIK OF URBORG,"GISHATH, SUN'S AVATAR",THE INFAMOUS CRUELCLAW,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,30/07/2025,39,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,RATADRABIK OF URBORG,"SHORIKAI, GENESIS ENGINE",THE INFAMOUS CRUELCLAW,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/07/2025,39,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,RATADRABIK OF URBORG,"SHORIKAI, GENESIS ENGINE","GISHATH, SUN'S AVATAR",
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,30/07/2025,40,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,EDGAR MARKOV,"GISHATH, SUN'S AVATAR",THE INFAMOUS CRUELCLAW,
+DOUGLAS,EDGAR MARKOV,6,MARDU,30/07/2025,40,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,RATADRABIK OF URBORG,"GISHATH, SUN'S AVATAR",THE INFAMOUS CRUELCLAW,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,30/07/2025,40,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,RATADRABIK OF URBORG,EDGAR MARKOV,THE INFAMOUS CRUELCLAW,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/07/2025,40,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,RATADRABIK OF URBORG,EDGAR MARKOV,"GISHATH, SUN'S AVATAR",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,12/08/2025,41,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","DELINA, WILD MAGE",,
+RAUL,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,12/08/2025,41,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"AMINATOU, VEIL PIERCER","DELINA, WILD MAGE",,
+KINA,"DELINA, WILD MAGE",4,MONO RED,12/08/2025,41,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","AMINATOU, VEIL PIERCER",,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,12/08/2025,41,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"ATRAXA, GRAND UNIFIER","GISA, THE HELLRAISER",,
+RAUL,"ATRAXA, GRAND UNIFIER",7,WITCH-MAW,12/08/2025,41,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"AMINATOU, VEIL PIERCER","GISA, THE HELLRAISER",,
+KINA,"GISA, THE HELLRAISER",5,MONO BLACK,12/08/2025,41,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"AMINATOU, VEIL PIERCER","ATRAXA, GRAND UNIFIER",,
+KINA,THE UR-DRAGON,9,FIVE COLOR,14/08/2025,42,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,EDGAR MARKOV,"LATHRIL, BLADE OF THE ELVES",RATADRABIK OF URBORG,
+DOUGLAS,EDGAR MARKOV,6,MARDU,14/08/2025,42,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,THE UR-DRAGON,"LATHRIL, BLADE OF THE ELVES",RATADRABIK OF URBORG,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,14/08/2025,42,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,THE UR-DRAGON,EDGAR MARKOV,RATADRABIK OF URBORG,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,14/08/2025,42,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,THE UR-DRAGON,EDGAR MARKOV,"LATHRIL, BLADE OF THE ELVES",
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,14/08/2025,43,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"SHORIKAI, GENESIS ENGINE","LATHRIL, BLADE OF THE ELVES",RATADRABIK OF URBORG,
+DOUGLAS,"SHORIKAI, GENESIS ENGINE",4,AZORIUS,14/08/2025,43,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"ZAXARA, THE EXEMPLARY","LATHRIL, BLADE OF THE ELVES",RATADRABIK OF URBORG,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,14/08/2025,43,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"ZAXARA, THE EXEMPLARY","SHORIKAI, GENESIS ENGINE",RATADRABIK OF URBORG,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,14/08/2025,43,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"ZAXARA, THE EXEMPLARY","SHORIKAI, GENESIS ENGINE","LATHRIL, BLADE OF THE ELVES",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,27/08/2025,44,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,THE MIMEOPLASM,"ZIMONE, MYSTERY UNRAVALER",,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,27/08/2025,44,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"FEATHER, THE REDEEMED",THE MIMEOPLASM,,
+RENE,THE MIMEOPLASM,5,SULTAI,27/08/2025,44,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","FEATHER, THE REDEEMED",,
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,27/08/2025,45,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"ZIMONE, MYSTERY UNRAVALER",THE MIMEOPLASM,,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,27/08/2025,45,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,,
+RENE,THE MIMEOPLASM,5,SULTAI,27/08/2025,45,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"ZIMONE, MYSTERY UNRAVALER",THE INFAMOUS CRUELCLAW,,
+KINA,VIVI ORNITIER,3,IZZET,27/08/2025,46,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"YURIKO, THE TIGER'S SHADOW",THE MIMEOPLASM,,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,27/08/2025,46,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,THE MIMEOPLASM,VIVI ORNITIER,,
+RENE,THE MIMEOPLASM,5,SULTAI,27/08/2025,46,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"YURIKO, THE TIGER'S SHADOW",VIVI ORNITIER,,
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,28/08/2025,47,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"NETHROI, APEX OF DEATH","Y'SHTOLA, NIGHT'S BLESSED",,
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,28/08/2025,47,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER","Y'SHTOLA, NIGHT'S BLESSED",,
+RAUL,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,28/08/2025,47,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"NETHROI, APEX OF DEATH","ANTI-VENOM, HORRIFYING HEALER",,
+KINA,"DEADPOOL, TRADING CARD",4,RAKDOS,28/08/2025,48,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"NETHROI, APEX OF DEATH","SHELOB, CHILDREN OF UNGOLIANT",,
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,28/08/2025,48,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"DEADPOOL, TRADING CARD","SHELOB, CHILDREN OF UNGOLIANT",,
+RAUL,"SHELOB, CHILDREN OF UNGOLIANT",6,GOLGARI,28/08/2025,48,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"NETHROI, APEX OF DEATH","DEADPOOL, TRADING CARD",,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,29/08/2025,49,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"GISHATH, SUN'S AVATAR","GIADA, FONT OF HOPE",,
+RAUL,"GISHATH, SUN'S AVATAR",8,NAYA,29/08/2025,49,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"AMINATOU, VEIL PIERCER","GIADA, FONT OF HOPE",,
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,29/08/2025,49,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"AMINATOU, VEIL PIERCER","GISHATH, SUN'S AVATAR",,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,29/08/2025,50,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"GISHATH, SUN'S AVATAR","GIADA, FONT OF HOPE","LUMRA, BELLOW OF THE WOODS",
+RAUL,"GISHATH, SUN'S AVATAR",8,NAYA,29/08/2025,50,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"AMINATOU, VEIL PIERCER","GIADA, FONT OF HOPE","LUMRA, BELLOW OF THE WOODS",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,29/08/2025,50,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"GISHATH, SUN'S AVATAR","AMINATOU, VEIL PIERCER","LUMRA, BELLOW OF THE WOODS",
+KINA,"LUMRA, BELLOW OF THE WOODS",6,MONO GREEN,29/08/2025,50,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"GISHATH, SUN'S AVATAR","AMINATOU, VEIL PIERCER","GIADA, FONT OF HOPE",
+DOUGLAS,GHYRSON STARN,3,IZZET,30/08/2025,51,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE","LUMRA, BELLOW OF THE WOODS",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,30/08/2025,51,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,GHYRSON STARN,"LATHRIL, BLADE OF THE ELVES","LUMRA, BELLOW OF THE WOODS",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,30/08/2025,51,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"GIADA, FONT OF HOPE",GHYRSON STARN,"LUMRA, BELLOW OF THE WOODS",
+KINA,"LUMRA, BELLOW OF THE WOODS",6,MONO GREEN,30/08/2025,51,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LATHRIL, BLADE OF THE ELVES",GHYRSON STARN,"GIADA, FONT OF HOPE",
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,30/08/2025,52,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"GIADA, FONT OF HOPE","NEKUSAR, THE MINDRAZER",THE UR-DRAGON,
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,30/08/2025,52,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"JODAH, THE UNIFIER","NEKUSAR, THE MINDRAZER",THE UR-DRAGON,
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,30/08/2025,52,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"JODAH, THE UNIFIER","GIADA, FONT OF HOPE",THE UR-DRAGON,
+KINA,THE UR-DRAGON,9,FIVE COLOR,30/08/2025,52,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"JODAH, THE UNIFIER","GIADA, FONT OF HOPE","NEKUSAR, THE MINDRAZER",
+DOUGLAS,"PROSPER, TOME-BOUND",4,RAKDOS,30/08/2025,53,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE INFAMOUS CRUELCLAW,"NEKUSAR, THE MINDRAZER","FEATHER, THE REDEEMED",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/08/2025,53,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"PROSPER, TOME-BOUND","NEKUSAR, THE MINDRAZER","FEATHER, THE REDEEMED",
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,30/08/2025,53,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"PROSPER, TOME-BOUND",THE INFAMOUS CRUELCLAW,"FEATHER, THE REDEEMED",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,30/08/2025,53,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"PROSPER, TOME-BOUND",THE INFAMOUS CRUELCLAW,"NEKUSAR, THE MINDRAZER",
+DOUGLAS,GHYRSON STARN,3,IZZET,30/08/2025,54,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,THE INFAMOUS CRUELCLAW,THE MIMEOPLASM,"ZAXARA, THE EXEMPLARY",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,30/08/2025,54,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,GHYRSON STARN,THE MIMEOPLASM,"ZAXARA, THE EXEMPLARY",
+RENE,THE MIMEOPLASM,5,SULTAI,30/08/2025,54,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,GHYRSON STARN,THE INFAMOUS CRUELCLAW,"ZAXARA, THE EXEMPLARY",
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,30/08/2025,54,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,GHYRSON STARN,THE INFAMOUS CRUELCLAW,THE MIMEOPLASM,
+KINA,VIVI ORNITIER,3,IZZET,10/09/2025,55,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,RATADRABIK OF URBORG,"NETHROI, APEX OF DEATH",,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,10/09/2025,55,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,VIVI ORNITIER,"NETHROI, APEX OF DEATH",,
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,10/09/2025,55,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,RATADRABIK OF URBORG,VIVI ORNITIER,,
+KINA,VIVI ORNITIER,3,IZZET,10/09/2025,56,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,RATADRABIK OF URBORG,"NETHROI, APEX OF DEATH",,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,10/09/2025,56,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,VIVI ORNITIER,"NETHROI, APEX OF DEATH",,
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,10/09/2025,56,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,RATADRABIK OF URBORG,VIVI ORNITIER,,
+KINA,"ZAXARA, THE EXEMPLARY",4,SULTAI,10/09/2025,57,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,RATADRABIK OF URBORG,"NETHROI, APEX OF DEATH","MARCHESA, DEALER OF DEATH",
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,10/09/2025,57,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"ZAXARA, THE EXEMPLARY","NETHROI, APEX OF DEATH","MARCHESA, DEALER OF DEATH",
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,10/09/2025,57,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"ZAXARA, THE EXEMPLARY",RATADRABIK OF URBORG,"MARCHESA, DEALER OF DEATH",
+MATEUS HERRMANN,"MARCHESA, DEALER OF DEATH",3,GRIXIS,10/09/2025,57,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"ZAXARA, THE EXEMPLARY",RATADRABIK OF URBORG,"NETHROI, APEX OF DEATH",
+KINA,"LUMRA, BELLOW OF THE WOODS",6,MONO GREEN,10/09/2025,58,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"ZIMONE, MYSTERY UNRAVALER",GHYRSON STARN,BRUVAC THE GRANDILOQUENT,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,10/09/2025,58,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"LUMRA, BELLOW OF THE WOODS",GHYRSON STARN,BRUVAC THE GRANDILOQUENT,
+DOUGLAS,GHYRSON STARN,3,IZZET,10/09/2025,58,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"LUMRA, BELLOW OF THE WOODS",BRUVAC THE GRANDILOQUENT,"ZIMONE, MYSTERY UNRAVALER",
+MATEUS HERRMANN,BRUVAC THE GRANDILOQUENT,3,MONO BLUE,10/09/2025,58,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"LUMRA, BELLOW OF THE WOODS","ZIMONE, MYSTERY UNRAVALER",GHYRSON STARN,
+DOUGLAS,GHYRSON STARN,3,IZZET,17/09/2025,60,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"LATHRIL, BLADE OF THE ELVES","YGRA, EARTER OF ALL","MARCHESA, DEALER OF DEATH",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,17/09/2025,60,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,GHYRSON STARN,"YGRA, EARTER OF ALL","MARCHESA, DEALER OF DEATH",
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,17/09/2025,60,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"LATHRIL, BLADE OF THE ELVES",GHYRSON STARN,"MARCHESA, DEALER OF DEATH",
+MATEUS HERRMANN,"MARCHESA, DEALER OF DEATH",3,GRIXIS,17/09/2025,60,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LATHRIL, BLADE OF THE ELVES",GHYRSON STARN,"YGRA, EARTER OF ALL",
+DOUGLAS,GHYRSON STARN,3,IZZET,17/09/2025,61,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,THE MIMEOPLASM,"YGRA, EARTER OF ALL","MARCHESA, DEALER OF DEATH",
+RENE,THE MIMEOPLASM,5,SULTAI,17/09/2025,61,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,GHYRSON STARN,"YGRA, EARTER OF ALL","MARCHESA, DEALER OF DEATH",
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,17/09/2025,61,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,THE MIMEOPLASM,GHYRSON STARN,"MARCHESA, DEALER OF DEATH",
+MATEUS HERRMANN,"MARCHESA, DEALER OF DEATH",3,GRIXIS,17/09/2025,61,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,THE MIMEOPLASM,GHYRSON STARN,"YGRA, EARTER OF ALL",
+DOUGLAS,"NETHROI, APEX OF DEATH",5,ABZAN,20/09/2025,62,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"GISHATH, SUN'S AVATAR","YGRA, EARTER OF ALL",,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,20/09/2025,62,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"NETHROI, APEX OF DEATH","YGRA, EARTER OF ALL",,
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,20/09/2025,62,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"GISHATH, SUN'S AVATAR","NETHROI, APEX OF DEATH",,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,28/09/2025,63,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"LATHRIL, BLADE OF THE ELVES",VIVI ORNITIER,"GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,28/09/2025,63,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"AMINATOU, VEIL PIERCER",VIVI ORNITIER,"GIADA, FONT OF HOPE",
+KINA,VIVI ORNITIER,3,IZZET,28/09/2025,63,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"AMINATOU, VEIL PIERCER","LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,28/09/2025,63,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"AMINATOU, VEIL PIERCER","LATHRIL, BLADE OF THE ELVES",VIVI ORNITIER,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,28/09/2025,64,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"GISHATH, SUN'S AVATAR","YGRA, EARTER OF ALL","GIADA, FONT OF HOPE",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,28/09/2025,64,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"AMINATOU, VEIL PIERCER","YGRA, EARTER OF ALL","GIADA, FONT OF HOPE",
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,28/09/2025,64,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"AMINATOU, VEIL PIERCER","GIADA, FONT OF HOPE","GISHATH, SUN'S AVATAR",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,28/09/2025,64,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"AMINATOU, VEIL PIERCER","YGRA, EARTER OF ALL","GISHATH, SUN'S AVATAR",
+DOUGLAS,MARROW-GNAWER,5,MONO BLACK,12/10/2025,65,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 1,THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,"GIADA, FONT OF HOPE",
+RENE,THE MIMEOPLASM,5,SULTAI,12/10/2025,65,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,MARROW-GNAWER,THE INFAMOUS CRUELCLAW,"GIADA, FONT OF HOPE",
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,12/10/2025,65,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,THE MIMEOPLASM,MARROW-GNAWER,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,12/10/2025,65,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,THE MIMEOPLASM,MARROW-GNAWER,THE INFAMOUS CRUELCLAW,
+DOUGLAS,MARROW-GNAWER,5,MONO BLACK,12/10/2025,66,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 1,THE MIMEOPLASM,THE INFAMOUS CRUELCLAW,"GIADA, FONT OF HOPE",
+RENE,THE MIMEOPLASM,5,SULTAI,12/10/2025,66,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,MARROW-GNAWER,THE INFAMOUS CRUELCLAW,"GIADA, FONT OF HOPE",
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,12/10/2025,66,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,THE MIMEOPLASM,MARROW-GNAWER,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,12/10/2025,66,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,THE MIMEOPLASM,MARROW-GNAWER,THE INFAMOUS CRUELCLAW,
+DOUGLAS,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,12/10/2025,67,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LATHRIL, BLADE OF THE ELVES","YGRA, EARTER OF ALL",THE UR-DRAGON,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,12/10/2025,67,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","YGRA, EARTER OF ALL",THE UR-DRAGON,
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,12/10/2025,67,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","LATHRIL, BLADE OF THE ELVES",THE UR-DRAGON,
+RAUL,THE UR-DRAGON,9,FIVE COLOR,12/10/2025,67,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","LATHRIL, BLADE OF THE ELVES","YGRA, EARTER OF ALL",
+DOUGLAS,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,12/10/2025,68,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"LATHRIL, BLADE OF THE ELVES","YGRA, EARTER OF ALL",THE UR-DRAGON,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,12/10/2025,68,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","YGRA, EARTER OF ALL",THE UR-DRAGON,
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,12/10/2025,68,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","LATHRIL, BLADE OF THE ELVES",THE UR-DRAGON,
+RAUL,THE UR-DRAGON,9,FIVE COLOR,12/10/2025,68,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","LATHRIL, BLADE OF THE ELVES","YGRA, EARTER OF ALL",
+DOUGLAS,MARROW-GNAWER,5,MONO BLACK,12/10/2025,69,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 1,"GISHATH, SUN'S AVATAR","YGRA, EARTER OF ALL",THE UR-DRAGON,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,12/10/2025,69,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,MARROW-GNAWER,"YGRA, EARTER OF ALL",THE UR-DRAGON,
+KINA,"YGRA, EARTER OF ALL",5,GOLGARI,12/10/2025,69,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,MARROW-GNAWER,"GISHATH, SUN'S AVATAR",THE UR-DRAGON,
+RAUL,THE UR-DRAGON,9,FIVE COLOR,12/10/2025,69,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 1,MARROW-GNAWER,"GISHATH, SUN'S AVATAR","YGRA, EARTER OF ALL",
+DOUGLAS,GHYRSON STARN,3,IZZET,12/10/2025,70,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"GIADA, FONT OF HOPE","FINNEAS, ACE ARCHER",THE INFAMOUS CRUELCLAW,
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,12/10/2025,70,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,GHYRSON STARN,"FINNEAS, ACE ARCHER",THE INFAMOUS CRUELCLAW,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,12/10/2025,70,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 1,"GIADA, FONT OF HOPE",GHYRSON STARN,THE INFAMOUS CRUELCLAW,
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,12/10/2025,70,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,"GIADA, FONT OF HOPE",GHYRSON STARN,"FINNEAS, ACE ARCHER",
+RAUL,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,19/10/2025,71,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"RIN  AND SERI, INSEPARABLE","ROWAN, SCION OF WAR",,
+RENE,"RIN  AND SERI, INSEPARABLE",4,NAYA,19/10/2025,71,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","ROWAN, SCION OF WAR",,
+DOUGLAS,"ROWAN, SCION OF WAR",3,RAKDOS,19/10/2025,71,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","RIN  AND SERI, INSEPARABLE",,
+RAUL,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,19/10/2025,72,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"RIN  AND SERI, INSEPARABLE",GO-SHINTAI OF LIFE'S ORIGIN,,
+RENE,"RIN  AND SERI, INSEPARABLE",4,NAYA,19/10/2025,72,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED",GO-SHINTAI OF LIFE'S ORIGIN,,
+DOUGLAS,GO-SHINTAI OF LIFE'S ORIGIN,4,FIVE COLOR,19/10/2025,72,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"Y'SHTOLA, NIGHT'S BLESSED","RIN  AND SERI, INSEPARABLE",,
+RAUL,GO-SHINTAI OF LIFE'S ORIGIN,4,FIVE COLOR,19/10/2025,73,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,COSMIC SPIDER-MAN,EDDIE BROCK,,
+RENE,COSMIC SPIDER-MAN,5,FIVE COLOR,19/10/2025,73,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,GO-SHINTAI OF LIFE'S ORIGIN,EDDIE BROCK,,
+DOUGLAS,EDDIE BROCK,3,JUND,19/10/2025,73,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,GO-SHINTAI OF LIFE'S ORIGIN,COSMIC SPIDER-MAN,,
+RAUL,KAALIA OF THE VAST,4,MARDU,29/10/2025,74,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"IROH, GRAND LOTUS",FIRE LORD AZULA,,
+GABRIEL RJ,"IROH, GRAND LOTUS",6,TEMUR,29/10/2025,74,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,KAALIA OF THE VAST,FIRE LORD AZULA,,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,29/10/2025,74,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 1,KAALIA OF THE VAST,"IROH, GRAND LOTUS",,
+RAUL,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,02/11/2025,75,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"IROH, GRAND LOTUS","HASHATON, SCARAB'S FIST",,
+GABRIEL RJ,"IROH, GRAND LOTUS",6,TEMUR,02/11/2025,75,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER","HASHATON, SCARAB'S FIST",,
+DOUGLAS,"HASHATON, SCARAB'S FIST",2,ESPER,02/11/2025,75,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"IROH, GRAND LOTUS","ANTI-VENOM, HORRIFYING HEALER",,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,02/11/2025,76,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"AANG, AT THE CROSSROADS",FIRE LORD AZULA,,
+GABRIEL RJ,"AANG, AT THE CROSSROADS",5,BANT,02/11/2025,76,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"LATHRIL, BLADE OF THE ELVES",FIRE LORD AZULA,,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,02/11/2025,76,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 1,"LATHRIL, BLADE OF THE ELVES","AANG, AT THE CROSSROADS",,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,12/11/2025,77,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"GISHATH, SUN'S AVATAR",EDGAR MARKOV,"FINNEAS, ACE ARCHER",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,12/11/2025,77,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"ZIMONE, MYSTERY UNRAVALER",EDGAR MARKOV,"FINNEAS, ACE ARCHER",
+DOUGLAS,EDGAR MARKOV,6,MARDU,12/11/2025,77,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","GISHATH, SUN'S AVATAR","FINNEAS, ACE ARCHER",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,12/11/2025,77,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","GISHATH, SUN'S AVATAR",EDGAR MARKOV,
+MATEUS HERRMANN,"MARCHESA, DEALER OF DEATH",3,GRIXIS,19/11/2025,78,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,THE MASTER OF KEYS,"SAURON, LORD OF THE RINGS","KOTIS, THE FANGKEEPER",
+DOUGLAS,THE MASTER OF KEYS,3,ESPER,19/11/2025,78,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"MARCHESA, DEALER OF DEATH","SAURON, LORD OF THE RINGS","KOTIS, THE FANGKEEPER",
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,19/11/2025,78,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,THE MASTER OF KEYS,"MARCHESA, DEALER OF DEATH","KOTIS, THE FANGKEEPER",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,19/11/2025,78,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 1,THE MASTER OF KEYS,"MARCHESA, DEALER OF DEATH","SAURON, LORD OF THE RINGS",
+MATEUS HERRMANN,"ZADA, HEDRON GRINDER",4,MONO RED,19/11/2025,79,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,GHYRSON STARN,"FINNEAS, ACE ARCHER",RATADRABIK OF URBORG,
+DOUGLAS,GHYRSON STARN,3,IZZET,19/11/2025,79,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"ZADA, HEDRON GRINDER","ZADA, HEDRON GRINDER",RATADRABIK OF URBORG,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,19/11/2025,79,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 1,"ZADA, HEDRON GRINDER",RATADRABIK OF URBORG,GHYRSON STARN,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,19/11/2025,79,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"ZADA, HEDRON GRINDER","ZADA, HEDRON GRINDER",GHYRSON STARN,
+RENE,"FINNEAS, ACE ARCHER",2,SELESNYA,20/11/2025,80,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"SAURON, LORD OF THE RINGS",THE MASTER OF KEYS,,
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,20/11/2025,80,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"FINNEAS, ACE ARCHER",THE MASTER OF KEYS,,
+DOUGLAS,THE MASTER OF KEYS,3,ESPER,20/11/2025,80,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"FINNEAS, ACE ARCHER","SAURON, LORD OF THE RINGS",,
+KINA,VIVI ORNITIER,3,IZZET,26/11/2025,81,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"JODAH, THE UNIFIER","KOTIS, THE FANGKEEPER",,
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,26/11/2025,81,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 1,VIVI ORNITIER,"KOTIS, THE FANGKEEPER",,
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,26/11/2025,81,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 1,VIVI ORNITIER,"JODAH, THE UNIFIER",,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,26/11/2025,82,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"LIGHT-PAWS, EMPEROR'S VOICE","GISHATH, SUN'S AVATAR","KRENKO, MOB BOSS",VIVI ORNITIER
+DOUGLAS,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,26/11/2025,82,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","GISHATH, SUN'S AVATAR","KRENKO, MOB BOSS",VIVI ORNITIER
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,26/11/2025,82,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","LIGHT-PAWS, EMPEROR'S VOICE","KRENKO, MOB BOSS",VIVI ORNITIER
+GIOVANI,"KRENKO, MOB BOSS",4,MONO RED,26/11/2025,82,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","LIGHT-PAWS, EMPEROR'S VOICE","GISHATH, SUN'S AVATAR",VIVI ORNITIER
+KINA,VIVI ORNITIER,3,IZZET,26/11/2025,82,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"ZIMONE, MYSTERY UNRAVALER","LIGHT-PAWS, EMPEROR'S VOICE","GISHATH, SUN'S AVATAR","KRENKO, MOB BOSS"
+RAUL,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,29/11/2025,83,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"AMINATOU, VEIL PIERCER",LAUGHING JASPER FLINT,,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,29/11/2025,83,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER",LAUGHING JASPER FLINT,,
+KINA,LAUGHING JASPER FLINT,3,RAKDOS,29/11/2025,83,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER","AMINATOU, VEIL PIERCER",,
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,29/11/2025,84,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"LATHRIL, BLADE OF THE ELVES",MARROW-GNAWER,LAUGHING JASPER FLINT,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,29/11/2025,84,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"GIADA, FONT OF HOPE",MARROW-GNAWER,LAUGHING JASPER FLINT,
+DOUGLAS,MARROW-GNAWER,5,MONO BLACK,29/11/2025,84,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 1,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",LAUGHING JASPER FLINT,
+KINA,LAUGHING JASPER FLINT,3,RAKDOS,29/11/2025,84,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 1,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",MARROW-GNAWER,
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,29/11/2025,85,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 1,"LATHRIL, BLADE OF THE ELVES",EDGAR MARKOV,"ANTI-VENOM, HORRIFYING HEALER",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,29/11/2025,85,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 1,"GIADA, FONT OF HOPE",EDGAR MARKOV,"ANTI-VENOM, HORRIFYING HEALER",
+DOUGLAS,EDGAR MARKOV,6,MARDU,29/11/2025,85,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"GIADA, FONT OF HOPE","LATHRIL, BLADE OF THE ELVES","ANTI-VENOM, HORRIFYING HEALER",
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,29/11/2025,85,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,"GIADA, FONT OF HOPE","LATHRIL, BLADE OF THE ELVES",EDGAR MARKOV,
+RAUL,"JODAH, THE UNIFIER",5,FIVE COLOR,29/11/2025,86,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,THE MIMEOPLASM,GHYRSON STARN,"FINNEAS, ACE ARCHER",
+RENE,THE MIMEOPLASM,5,SULTAI,29/11/2025,86,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"JODAH, THE UNIFIER",GHYRSON STARN,"FINNEAS, ACE ARCHER",
+DOUGLAS,GHYRSON STARN,3,IZZET,29/11/2025,86,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,THE MIMEOPLASM,"JODAH, THE UNIFIER","FINNEAS, ACE ARCHER",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,29/11/2025,86,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 1,THE MIMEOPLASM,"JODAH, THE UNIFIER",GHYRSON STARN,
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,03/12/2025,87,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,EDGAR MARKOV,"ZIMONE, MYSTERY UNRAVALER",,
+DOUGLAS,EDGAR MARKOV,6,MARDU,03/12/2025,87,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER","ZIMONE, MYSTERY UNRAVALER",,
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,03/12/2025,87,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER",EDGAR MARKOV,,
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,03/12/2025,88,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 1,GHYRSON STARN,"KOTIS, THE FANGKEEPER","NEKUSAR, THE MINDRAZER",
+DOUGLAS,GHYRSON STARN,3,IZZET,03/12/2025,88,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER","KOTIS, THE FANGKEEPER","NEKUSAR, THE MINDRAZER",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,03/12/2025,88,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER",GHYRSON STARN,"NEKUSAR, THE MINDRAZER",
+JORGE SOARES,"NEKUSAR, THE MINDRAZER",5,GRIXIS,03/12/2025,88,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 1,"ANTI-VENOM, HORRIFYING HEALER",GHYRSON STARN,"KOTIS, THE FANGKEEPER",
+KINA,"DELINA, WILD MAGE",4,MONO RED,17/12/2025,89,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,EDGAR MARKOV,RATADRABIK OF URBORG,TIFA LOCKHART,
+DOUGLAS,EDGAR MARKOV,6,MARDU,17/12/2025,89,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE",RATADRABIK OF URBORG,TIFA LOCKHART,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,17/12/2025,89,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"DELINA, WILD MAGE",EDGAR MARKOV,TIFA LOCKHART,
+RENE,TIFA LOCKHART,2,MONO GREEN,17/12/2025,89,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE",EDGAR MARKOV,RATADRABIK OF URBORG,
+KINA,"DELINA, WILD MAGE",4,MONO RED,17/12/2025,90,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,EDGAR MARKOV,RATADRABIK OF URBORG,TIFA LOCKHART,
+DOUGLAS,EDGAR MARKOV,6,MARDU,17/12/2025,90,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE",RATADRABIK OF URBORG,TIFA LOCKHART,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,17/12/2025,90,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 1,"DELINA, WILD MAGE",EDGAR MARKOV,TIFA LOCKHART,
+RENE,TIFA LOCKHART,2,MONO GREEN,17/12/2025,90,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE",EDGAR MARKOV,RATADRABIK OF URBORG,
+KINA,"DELINA, WILD MAGE",4,MONO RED,17/12/2025,91,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"AMINATOU, VEIL PIERCER","KOTIS, THE FANGKEEPER",TIFA LOCKHART,
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,17/12/2025,91,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 1,"DELINA, WILD MAGE","KOTIS, THE FANGKEEPER",TIFA LOCKHART,
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,17/12/2025,91,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 1,"DELINA, WILD MAGE","AMINATOU, VEIL PIERCER",TIFA LOCKHART,
+RENE,TIFA LOCKHART,2,MONO GREEN,17/12/2025,91,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE","AMINATOU, VEIL PIERCER","KOTIS, THE FANGKEEPER",
+KINA,"DELINA, WILD MAGE",4,MONO RED,17/12/2025,92,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,GHYRSON STARN,"YURIKO, THE TIGER'S SHADOW",TIFA LOCKHART,
+DOUGLAS,GHYRSON STARN,3,IZZET,17/12/2025,92,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,21,SEASON 1,"DELINA, WILD MAGE","YURIKO, THE TIGER'S SHADOW",TIFA LOCKHART,
+ROGER,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,17/12/2025,92,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 1,"DELINA, WILD MAGE",GHYRSON STARN,TIFA LOCKHART,
+RENE,TIFA LOCKHART,2,MONO GREEN,17/12/2025,92,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 1,"DELINA, WILD MAGE",GHYRSON STARN,"YURIKO, THE TIGER'S SHADOW",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,10/01/2026,93,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,FIRE LORD AZULA,"DELINA, WILD MAGE",,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,10/01/2026,93,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"GIADA, FONT OF HOPE","DELINA, WILD MAGE",,
+KINA,"DELINA, WILD MAGE",4,MONO RED,10/01/2026,93,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,FIRE LORD AZULA,"GIADA, FONT OF HOPE",,
+RENE,TIFA LOCKHART,2,MONO GREEN,10/01/2026,94,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"MIIRYM, SENTINEL WYRM","DELINA, WILD MAGE","GISHATH, SUN'S AVATAR",
+DOUGLAS,"MIIRYM, SENTINEL WYRM",6,TEMUR,10/01/2026,94,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,TIFA LOCKHART,"DELINA, WILD MAGE","GISHATH, SUN'S AVATAR",
+KINA,"DELINA, WILD MAGE",4,MONO RED,10/01/2026,94,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"MIIRYM, SENTINEL WYRM",TIFA LOCKHART,"GISHATH, SUN'S AVATAR",
+RAUL,"GISHATH, SUN'S AVATAR",8,NAYA,10/01/2026,94,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"MIIRYM, SENTINEL WYRM","DELINA, WILD MAGE",TIFA LOCKHART,
+RENE,TIFA LOCKHART,2,MONO GREEN,10/01/2026,95,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"MIIRYM, SENTINEL WYRM","SAURON, LORD OF THE RINGS","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,"MIIRYM, SENTINEL WYRM",6,TEMUR,10/01/2026,95,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,TIFA LOCKHART,"SAURON, LORD OF THE RINGS","LIGHT-PAWS, EMPEROR'S VOICE",
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,10/01/2026,95,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"MIIRYM, SENTINEL WYRM",TIFA LOCKHART,"LIGHT-PAWS, EMPEROR'S VOICE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,10/01/2026,95,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"MIIRYM, SENTINEL WYRM",TIFA LOCKHART,"SAURON, LORD OF THE RINGS",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,11/01/2026,96,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"MIIRYM, SENTINEL WYRM","SAURON, LORD OF THE RINGS","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,"MIIRYM, SENTINEL WYRM",6,TEMUR,11/01/2026,96,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"GIADA, FONT OF HOPE","SAURON, LORD OF THE RINGS","LIGHT-PAWS, EMPEROR'S VOICE",
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,11/01/2026,96,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"MIIRYM, SENTINEL WYRM","GIADA, FONT OF HOPE","LIGHT-PAWS, EMPEROR'S VOICE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,11/01/2026,96,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"MIIRYM, SENTINEL WYRM","GIADA, FONT OF HOPE","SAURON, LORD OF THE RINGS",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,11/01/2026,97,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"AMINATOU, VEIL PIERCER",VIVI ORNITIER,"GIADA, FONT OF HOPE",
+DOUGLAS,"AMINATOU, VEIL PIERCER",4,ESPER,11/01/2026,97,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,"GISHATH, SUN'S AVATAR",VIVI ORNITIER,"GIADA, FONT OF HOPE",
+KINA,VIVI ORNITIER,3,IZZET,11/01/2026,97,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,"GISHATH, SUN'S AVATAR","AMINATOU, VEIL PIERCER","GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,11/01/2026,97,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,"GISHATH, SUN'S AVATAR","AMINATOU, VEIL PIERCER",VIVI ORNITIER,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,11/01/2026,98,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,MARROW-GNAWER,"ANTI-VENOM, HORRIFYING HEALER","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,MARROW-GNAWER,5,MONO BLACK,11/01/2026,98,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"GISHATH, SUN'S AVATAR","ANTI-VENOM, HORRIFYING HEALER","LIGHT-PAWS, EMPEROR'S VOICE",
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,11/01/2026,98,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"GISHATH, SUN'S AVATAR","LIGHT-PAWS, EMPEROR'S VOICE",MARROW-GNAWER,
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,11/01/2026,98,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"GISHATH, SUN'S AVATAR","ANTI-VENOM, HORRIFYING HEALER",MARROW-GNAWER,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,11/01/2026,99,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,EDGAR MARKOV,"ANTI-VENOM, HORRIFYING HEALER","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,EDGAR MARKOV,6,MARDU,11/01/2026,99,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"GISHATH, SUN'S AVATAR","ANTI-VENOM, HORRIFYING HEALER","LIGHT-PAWS, EMPEROR'S VOICE",
+KINA,"ANTI-VENOM, HORRIFYING HEALER",5,MONO WHITE,11/01/2026,99,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"GISHATH, SUN'S AVATAR",EDGAR MARKOV,"LIGHT-PAWS, EMPEROR'S VOICE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,11/01/2026,99,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"GISHATH, SUN'S AVATAR",EDGAR MARKOV,"ANTI-VENOM, HORRIFYING HEALER",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,21/01/2026,100,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,"YURIKO, THE TIGER'S SHADOW","FINNEAS, ACE ARCHER",,
+DOUGLAS,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,21/01/2026,100,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"KOTIS, THE FANGKEEPER","FINNEAS, ACE ARCHER",,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,21/01/2026,100,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"YURIKO, THE TIGER'S SHADOW","KOTIS, THE FANGKEEPER",,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,21/01/2026,101,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 2,"SAURON, LORD OF THE RINGS","FINNEAS, ACE ARCHER",,
+DOUGLAS,"SAURON, LORD OF THE RINGS",8,GRIXIS,21/01/2026,101,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,RATADRABIK OF URBORG,"FINNEAS, ACE ARCHER",,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,21/01/2026,101,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"SAURON, LORD OF THE RINGS",RATADRABIK OF URBORG,,
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,21/01/2026,102,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 2,VIVI ORNITIER,"DELINA, WILD MAGE",,
+DOUGLAS,VIVI ORNITIER,3,IZZET,21/01/2026,102,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,RATADRABIK OF URBORG,"DELINA, WILD MAGE",,
+KINA,"DELINA, WILD MAGE",4,MONO RED,21/01/2026,102,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,VIVI ORNITIER,RATADRABIK OF URBORG,,
+GABRIEL SANTOS,"GIADA, FONT OF HOPE",2,MONO WHITE,11/02/2026,103,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"OJER AXONIL, DEEPEST MIGHT","ZIMONE, MYSTERY UNRAVALER","YURIKO, THE TIGER'S SHADOW",
+DOUGLAS,"OJER AXONIL, DEEPEST MIGHT",4,MONO RED,11/02/2026,103,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"GIADA, FONT OF HOPE","ZIMONE, MYSTERY UNRAVALER","YURIKO, THE TIGER'S SHADOW",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,11/02/2026,103,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 2,"GIADA, FONT OF HOPE","OJER AXONIL, DEEPEST MIGHT","YURIKO, THE TIGER'S SHADOW",
+KINA,"YURIKO, THE TIGER'S SHADOW",3,DIMIR,11/02/2026,103,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"GIADA, FONT OF HOPE","OJER AXONIL, DEEPEST MIGHT","ZIMONE, MYSTERY UNRAVALER",
+GABRIEL SANTOS,"LIESA, SHROUD OF DUSK",5,ORZHOV,11/02/2026,104,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,FIRE LORD AZULA,RATADRABIK OF URBORG,"ZIMONE, MYSTERY UNRAVALER",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,11/02/2026,104,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"LIESA, SHROUD OF DUSK",RATADRABIK OF URBORG,"ZIMONE, MYSTERY UNRAVALER",
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,11/02/2026,104,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 2,"LIESA, SHROUD OF DUSK",FIRE LORD AZULA,"ZIMONE, MYSTERY UNRAVALER",
+KINA,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,11/02/2026,104,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LIESA, SHROUD OF DUSK",FIRE LORD AZULA,RATADRABIK OF URBORG,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,20/02/2026,105,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"IROH, GRAND LOTUS","JODAH, THE UNIFIER","LATHRIL, BLADE OF THE ELVES","BARAL, CHIEF OF COMPLIANCE"
+MATEUS HERRMANN,"IROH, GRAND LOTUS",6,TEMUR,20/02/2026,105,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"FINNEAS, ACE ARCHER","JODAH, THE UNIFIER","LATHRIL, BLADE OF THE ELVES","BARAL, CHIEF OF COMPLIANCE"
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,20/02/2026,105,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"FINNEAS, ACE ARCHER","IROH, GRAND LOTUS","LATHRIL, BLADE OF THE ELVES","BARAL, CHIEF OF COMPLIANCE"
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,20/02/2026,105,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"FINNEAS, ACE ARCHER","IROH, GRAND LOTUS","JODAH, THE UNIFIER","BARAL, CHIEF OF COMPLIANCE"
+PAULO VITOR,"BARAL, CHIEF OF COMPLIANCE",2,MONO BLUE,20/02/2026,105,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"FINNEAS, ACE ARCHER","IROH, GRAND LOTUS","JODAH, THE UNIFIER","LATHRIL, BLADE OF THE ELVES"
+LUCAS MARQUEZIN,"WINTER, CYNICAL OPPORTUNIST",4,GOLGARI,04/03/2026,106,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"FINNEAS, ACE ARCHER","URZA, LORD HIGH ARTIFICER",,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,04/03/2026,106,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"WINTER, CYNICAL OPPORTUNIST","URZA, LORD HIGH ARTIFICER",,
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,04/03/2026,106,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"WINTER, CYNICAL OPPORTUNIST","FINNEAS, ACE ARCHER",,
+LUCAS MARQUEZIN,"WINTER, CYNICAL OPPORTUNIST",4,GOLGARI,04/03/2026,107,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,THE INFAMOUS CRUELCLAW,"URZA, LORD HIGH ARTIFICER","LIGHT-PAWS, EMPEROR'S VOICE",
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,04/03/2026,107,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"WINTER, CYNICAL OPPORTUNIST","URZA, LORD HIGH ARTIFICER","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,04/03/2026,107,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"WINTER, CYNICAL OPPORTUNIST","LIGHT-PAWS, EMPEROR'S VOICE",THE INFAMOUS CRUELCLAW,
+RENE,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,04/03/2026,107,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"WINTER, CYNICAL OPPORTUNIST","URZA, LORD HIGH ARTIFICER",THE INFAMOUS CRUELCLAW,
+KINA,VIVI ORNITIER,3,IZZET,07/03/2026,108,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,FIRE LORD AZULA,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,07/03/2026,108,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,VIVI ORNITIER,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,07/03/2026,108,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,VIVI ORNITIER,FIRE LORD AZULA,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,07/03/2026,108,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,VIVI ORNITIER,FIRE LORD AZULA,"LATHRIL, BLADE OF THE ELVES",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,07/03/2026,109,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,FIRE LORD AZULA,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,07/03/2026,109,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"FINNEAS, ACE ARCHER","LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,07/03/2026,109,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"FINNEAS, ACE ARCHER",FIRE LORD AZULA,"GIADA, FONT OF HOPE",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,07/03/2026,109,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,"FINNEAS, ACE ARCHER",FIRE LORD AZULA,"LATHRIL, BLADE OF THE ELVES",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,07/03/2026,110,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"URZA, LORD HIGH ARTIFICER","GISHATH, SUN'S AVATAR","MIIRYM, SENTINEL WYRM",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,07/03/2026,110,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"FINNEAS, ACE ARCHER","GISHATH, SUN'S AVATAR","MIIRYM, SENTINEL WYRM",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,07/03/2026,110,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"FINNEAS, ACE ARCHER","URZA, LORD HIGH ARTIFICER","MIIRYM, SENTINEL WYRM",
+RAUL,"MIIRYM, SENTINEL WYRM",6,TEMUR,07/03/2026,110,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"FINNEAS, ACE ARCHER","URZA, LORD HIGH ARTIFICER","GISHATH, SUN'S AVATAR",
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,07/03/2026,111,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"URZA, LORD HIGH ARTIFICER","GISHATH, SUN'S AVATAR","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,07/03/2026,111,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"SAURON, LORD OF THE RINGS","GISHATH, SUN'S AVATAR","LIGHT-PAWS, EMPEROR'S VOICE",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,07/03/2026,111,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"SAURON, LORD OF THE RINGS","URZA, LORD HIGH ARTIFICER","LIGHT-PAWS, EMPEROR'S VOICE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,07/03/2026,111,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"SAURON, LORD OF THE RINGS","URZA, LORD HIGH ARTIFICER","GISHATH, SUN'S AVATAR",
+KINA,THE INFAMOUS CRUELCLAW,3,RAKDOS,07/03/2026,112,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,FIRE LORD AZULA,"GIADA, FONT OF HOPE","LIGHT-PAWS, EMPEROR'S VOICE",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,07/03/2026,112,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,THE INFAMOUS CRUELCLAW,"GIADA, FONT OF HOPE","LIGHT-PAWS, EMPEROR'S VOICE",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,07/03/2026,112,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,THE INFAMOUS CRUELCLAW,FIRE LORD AZULA,"LIGHT-PAWS, EMPEROR'S VOICE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,07/03/2026,112,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,THE INFAMOUS CRUELCLAW,FIRE LORD AZULA,"GIADA, FONT OF HOPE",
+POPO,"WYLL, BLADE OF FRONTIERS",2,MONO RED,11/03/2026,113,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LEGOLAS, MASTER ARCHER","URZA, LORD HIGH ARTIFICER",,
+KINA,"LEGOLAS, MASTER ARCHER",3,MONO GREEN,11/03/2026,113,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"WYLL, BLADE OF FRONTIERS","URZA, LORD HIGH ARTIFICER",,
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,11/03/2026,113,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"LEGOLAS, MASTER ARCHER","WYLL, BLADE OF FRONTIERS",,
+KINA,"DELINA, WILD MAGE",4,MONO RED,18/03/2026,114,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"ALELA, CUNNING CONQUEROR","URZA, LORD HIGH ARTIFICER","KOTIS, THE FANGKEEPER",
+AFONSO,"ALELA, CUNNING CONQUEROR",4,DIMIR,18/03/2026,114,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"DELINA, WILD MAGE","URZA, LORD HIGH ARTIFICER","KOTIS, THE FANGKEEPER",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,18/03/2026,114,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"DELINA, WILD MAGE","KOTIS, THE FANGKEEPER","ALELA, CUNNING CONQUEROR",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,18/03/2026,114,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,"DELINA, WILD MAGE","ALELA, CUNNING CONQUEROR","URZA, LORD HIGH ARTIFICER",
+KINA,"DELINA, WILD MAGE",4,MONO RED,18/03/2026,115,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"ALELA, CUNNING CONQUEROR",FIRE LORD AZULA,"ZIMONE, MYSTERY UNRAVALER",
+AFONSO,"ALELA, CUNNING CONQUEROR",4,DIMIR,18/03/2026,115,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"DELINA, WILD MAGE",FIRE LORD AZULA,"ZIMONE, MYSTERY UNRAVALER",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,18/03/2026,115,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"DELINA, WILD MAGE","ZIMONE, MYSTERY UNRAVALER","ALELA, CUNNING CONQUEROR",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,18/03/2026,115,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 2,"DELINA, WILD MAGE","ALELA, CUNNING CONQUEROR",FIRE LORD AZULA,
+KINA,"DELINA, WILD MAGE",4,MONO RED,25/03/2026,116,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"LATHRIL, BLADE OF THE ELVES",FIRE LORD AZULA,"GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,25/03/2026,116,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"DELINA, WILD MAGE",FIRE LORD AZULA,"GIADA, FONT OF HOPE",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,25/03/2026,116,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"DELINA, WILD MAGE","GIADA, FONT OF HOPE","LATHRIL, BLADE OF THE ELVES",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,25/03/2026,116,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,"DELINA, WILD MAGE","LATHRIL, BLADE OF THE ELVES",FIRE LORD AZULA,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,25/03/2026,117,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"LATHRIL, BLADE OF THE ELVES",FIRE LORD AZULA,THE INFAMOUS CRUELCLAW,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,25/03/2026,117,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"FINNEAS, ACE ARCHER",FIRE LORD AZULA,THE INFAMOUS CRUELCLAW,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,25/03/2026,117,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"FINNEAS, ACE ARCHER",THE INFAMOUS CRUELCLAW,"LATHRIL, BLADE OF THE ELVES",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,25/03/2026,117,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"FINNEAS, ACE ARCHER",FIRE LORD AZULA,"LATHRIL, BLADE OF THE ELVES",
+KINA,"LEGOLAS, MASTER ARCHER",3,MONO GREEN,01/04/2026,118,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"LATHRIL, BLADE OF THE ELVES","ZIMONE, MYSTERY UNRAVALER",FIRE LORD AZULA,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,01/04/2026,118,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"ZIMONE, MYSTERY UNRAVALER",FIRE LORD AZULA,"LEGOLAS, MASTER ARCHER",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,01/04/2026,118,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 2,FIRE LORD AZULA,"LEGOLAS, MASTER ARCHER","LATHRIL, BLADE OF THE ELVES",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,01/04/2026,118,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"LEGOLAS, MASTER ARCHER","LATHRIL, BLADE OF THE ELVES","ZIMONE, MYSTERY UNRAVALER",
+KINA,VIVI ORNITIER,3,IZZET,01/04/2026,119,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,"LATHRIL, BLADE OF THE ELVES","KOTIS, THE FANGKEEPER",FIRE LORD AZULA,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,01/04/2026,119,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"KOTIS, THE FANGKEEPER",FIRE LORD AZULA,VIVI ORNITIER,
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,01/04/2026,119,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,FIRE LORD AZULA,VIVI ORNITIER,"LATHRIL, BLADE OF THE ELVES",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,01/04/2026,119,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,VIVI ORNITIER,"LATHRIL, BLADE OF THE ELVES","KOTIS, THE FANGKEEPER",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,03/04/2026,120,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,TIFA LOCKHART,"AYARA, FIRST OF LOCTHWAIN",,
+RENE,TIFA LOCKHART,2,MONO GREEN,03/04/2026,120,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"AYARA, FIRST OF LOCTHWAIN","FINNEAS, ACE ARCHER",,
+DOUGLAS,"AYARA, FIRST OF LOCTHWAIN",3,MONO BLACK,03/04/2026,120,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"FINNEAS, ACE ARCHER",TIFA LOCKHART,,
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,03/04/2026,121,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,TIFA LOCKHART,"AYARA, FIRST OF LOCTHWAIN",THE INFAMOUS CRUELCLAW,
+RENE,TIFA LOCKHART,2,MONO GREEN,03/04/2026,121,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"AYARA, FIRST OF LOCTHWAIN",THE INFAMOUS CRUELCLAW,"FINNEAS, ACE ARCHER",
+DOUGLAS,"AYARA, FIRST OF LOCTHWAIN",3,MONO BLACK,03/04/2026,121,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,THE INFAMOUS CRUELCLAW,"FINNEAS, ACE ARCHER",TIFA LOCKHART,
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,03/04/2026,121,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"FINNEAS, ACE ARCHER",TIFA LOCKHART,"AYARA, FIRST OF LOCTHWAIN",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,03/04/2026,122,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"GIADA, FONT OF HOPE","MIIRYM, SENTINEL WYRM","LIGHT-PAWS, EMPEROR'S VOICE",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,03/04/2026,122,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"MIIRYM, SENTINEL WYRM","LIGHT-PAWS, EMPEROR'S VOICE","FINNEAS, ACE ARCHER",
+DOUGLAS,"MIIRYM, SENTINEL WYRM",6,TEMUR,03/04/2026,122,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"LIGHT-PAWS, EMPEROR'S VOICE","FINNEAS, ACE ARCHER","GIADA, FONT OF HOPE",
+RAUL,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,03/04/2026,122,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"FINNEAS, ACE ARCHER","GIADA, FONT OF HOPE","MIIRYM, SENTINEL WYRM",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,04/04/2026,123,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"LATHRIL, BLADE OF THE ELVES","URZA, LORD HIGH ARTIFICER","GIADA, FONT OF HOPE",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,04/04/2026,123,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"URZA, LORD HIGH ARTIFICER","GIADA, FONT OF HOPE","FINNEAS, ACE ARCHER",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,04/04/2026,123,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"GIADA, FONT OF HOPE","FINNEAS, ACE ARCHER","LATHRIL, BLADE OF THE ELVES",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,04/04/2026,123,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,"FINNEAS, ACE ARCHER","LATHRIL, BLADE OF THE ELVES","URZA, LORD HIGH ARTIFICER",
+KINA,VIVI ORNITIER,3,IZZET,04/04/2026,124,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,"LATHRIL, BLADE OF THE ELVES","JODAH, THE UNIFIER",THE INFAMOUS CRUELCLAW,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,04/04/2026,124,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"JODAH, THE UNIFIER",THE INFAMOUS CRUELCLAW,VIVI ORNITIER,
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,04/04/2026,124,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,THE INFAMOUS CRUELCLAW,VIVI ORNITIER,"LATHRIL, BLADE OF THE ELVES",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,04/04/2026,124,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,VIVI ORNITIER,"LATHRIL, BLADE OF THE ELVES","JODAH, THE UNIFIER",
+KINA,VIVI ORNITIER,3,IZZET,04/04/2026,125,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,15,SEASON 2,"GISHATH, SUN'S AVATAR",FIRE LORD AZULA,THE INFAMOUS CRUELCLAW,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,04/04/2026,125,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,FIRE LORD AZULA,THE INFAMOUS CRUELCLAW,VIVI ORNITIER,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,04/04/2026,125,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,THE INFAMOUS CRUELCLAW,VIVI ORNITIER,"GISHATH, SUN'S AVATAR",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,04/04/2026,125,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,VIVI ORNITIER,"GISHATH, SUN'S AVATAR",FIRE LORD AZULA,
+KINA,"SAURON, LORD OF THE RINGS",8,GRIXIS,04/04/2026,126,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,6,SEASON 2,"GISHATH, SUN'S AVATAR","AYARA, FIRST OF LOCTHWAIN",THE INFAMOUS CRUELCLAW,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,04/04/2026,126,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"AYARA, FIRST OF LOCTHWAIN",THE INFAMOUS CRUELCLAW,"SAURON, LORD OF THE RINGS",
+DOUGLAS,"AYARA, FIRST OF LOCTHWAIN",3,MONO BLACK,04/04/2026,126,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,THE INFAMOUS CRUELCLAW,"SAURON, LORD OF THE RINGS","GISHATH, SUN'S AVATAR",
+RAUL,THE INFAMOUS CRUELCLAW,3,RAKDOS,04/04/2026,126,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"SAURON, LORD OF THE RINGS","GISHATH, SUN'S AVATAR","AYARA, FIRST OF LOCTHWAIN",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,08/04/2026,127,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"GIADA, FONT OF HOPE",FIRE LORD AZULA,"GALADRIEL, LIGHT OF VALINOR",RATADRABIK OF URBORG
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,08/04/2026,127,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,FIRE LORD AZULA,"GALADRIEL, LIGHT OF VALINOR",RATADRABIK OF URBORG,"FEATHER, THE REDEEMED"
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,08/04/2026,127,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"GALADRIEL, LIGHT OF VALINOR",RATADRABIK OF URBORG,"FEATHER, THE REDEEMED","GIADA, FONT OF HOPE"
+MATEUS HERRMANN,"GALADRIEL, LIGHT OF VALINOR",5,BANT,08/04/2026,127,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,RATADRABIK OF URBORG,"FEATHER, THE REDEEMED","GIADA, FONT OF HOPE",FIRE LORD AZULA
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,08/04/2026,127,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 2,"FEATHER, THE REDEEMED","GIADA, FONT OF HOPE",FIRE LORD AZULA,"GALADRIEL, LIGHT OF VALINOR"
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,15/04/2026,128,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,FIRE LORD AZULA,"KOTIS, THE FANGKEEPER",,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,15/04/2026,128,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"KOTIS, THE FANGKEEPER","ELUGE, THE SHORELESS SEA",,
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,15/04/2026,128,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,"ELUGE, THE SHORELESS SEA",FIRE LORD AZULA,,
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,15/04/2026,129,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,FIRE LORD AZULA,"KOTIS, THE FANGKEEPER","GISHATH, SUN'S AVATAR",
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,15/04/2026,129,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"KOTIS, THE FANGKEEPER","GISHATH, SUN'S AVATAR","ELUGE, THE SHORELESS SEA",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,15/04/2026,129,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,"GISHATH, SUN'S AVATAR","ELUGE, THE SHORELESS SEA",FIRE LORD AZULA,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,15/04/2026,129,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"ELUGE, THE SHORELESS SEA",FIRE LORD AZULA,"KOTIS, THE FANGKEEPER",
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,15/04/2026,130,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"URZA, LORD HIGH ARTIFICER","ZIMONE, MYSTERY UNRAVALER","GISHATH, SUN'S AVATAR",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,15/04/2026,130,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"ZIMONE, MYSTERY UNRAVALER","GISHATH, SUN'S AVATAR","ELUGE, THE SHORELESS SEA",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,15/04/2026,130,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 2,"GISHATH, SUN'S AVATAR","ELUGE, THE SHORELESS SEA","URZA, LORD HIGH ARTIFICER",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,15/04/2026,130,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"ELUGE, THE SHORELESS SEA","URZA, LORD HIGH ARTIFICER","ZIMONE, MYSTERY UNRAVALER",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,15/04/2026,131,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"JODAH, THE UNIFIER",RATADRABIK OF URBORG,"LATHRIL, BLADE OF THE ELVES",
+DOUGLAS,"JODAH, THE UNIFIER",5,FIVE COLOR,15/04/2026,131,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,RATADRABIK OF URBORG,"LATHRIL, BLADE OF THE ELVES","FEATHER, THE REDEEMED",
+ROGER,RATADRABIK OF URBORG,4,ORZHOV,15/04/2026,131,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,19,SEASON 2,"LATHRIL, BLADE OF THE ELVES","FEATHER, THE REDEEMED","JODAH, THE UNIFIER",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,15/04/2026,131,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"FEATHER, THE REDEEMED","JODAH, THE UNIFIER",RATADRABIK OF URBORG,
+KINA,"WITHERBLOOM, THE BALANCER",8,GOLGARI,20/04/2026,132,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"PRISMARI, THE INSPIRATION","LOREHOLD, THE HISTORIAN",,
+RAUL,"PRISMARI, THE INSPIRATION",7,IZZET,20/04/2026,132,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LOREHOLD, THE HISTORIAN","WITHERBLOOM, THE BALANCER",,
+DOUGLAS,"LOREHOLD, THE HISTORIAN",5,BOROS,20/04/2026,132,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"WITHERBLOOM, THE BALANCER","PRISMARI, THE INSPIRATION",,
+KINA,"XANTCHA, SLEEPER AGENT",3,RAKDOS,20/04/2026,133,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"YAWGMOTH, THRAN PHYSICIAN","ATRAXA, GRAND UNIFIER",,
+DOUGLAS,"YAWGMOTH, THRAN PHYSICIAN",4,MONO BLACK,20/04/2026,133,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"ATRAXA, GRAND UNIFIER","XANTCHA, SLEEPER AGENT",,
+RAUL,"ATRAXA, GRAND UNIFIER",7,WITCH-MAW,20/04/2026,133,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"XANTCHA, SLEEPER AGENT","YAWGMOTH, THRAN PHYSICIAN",,
+KINA,THE BEAMTOWN BULLIES,4,JUND,20/04/2026,134,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LOREHOLD, THE HISTORIAN","Y'SHTOLA, NIGHT'S BLESSED",,
+RAUL,"LOREHOLD, THE HISTORIAN",5,BOROS,20/04/2026,134,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"Y'SHTOLA, NIGHT'S BLESSED",THE BEAMTOWN BULLIES,,
+DOUGLAS,"Y'SHTOLA, NIGHT'S BLESSED",4,ESPER,20/04/2026,134,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,THE BEAMTOWN BULLIES,"LOREHOLD, THE HISTORIAN",,
+KINA,NORIN THE WARY,1,MONO RED,20/04/2026,135,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"ULALEK, FUSED ATOCITY","LOREHOLD, THE HISTORIAN",,
+RAUL,"ULALEK, FUSED ATOCITY",5,FIVE COLOR,20/04/2026,135,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LOREHOLD, THE HISTORIAN",NORIN THE WARY,,
+DOUGLAS,"LOREHOLD, THE HISTORIAN",5,BOROS,20/04/2026,135,ONLINE,0,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,NORIN THE WARY,"ULALEK, FUSED ATOCITY",,
+KINA,"URTET, REMNANT OF MEMNARCH",3,FIVE COLOR,20/04/2026,136,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,MAELSTROM WANDERER,"SATSUKI, THE LIVING LORE",,
+RAUL,MAELSTROM WANDERER,8,TEMUR,20/04/2026,136,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"SATSUKI, THE LIVING LORE","URTET, REMNANT OF MEMNARCH",,
+DOUGLAS,"SATSUKI, THE LIVING LORE",2,SELESNYA,20/04/2026,136,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"URTET, REMNANT OF MEMNARCH",MAELSTROM WANDERER,,
+KINA,"XYRIS, THE WRITHING STORM",5,TEMUR,20/04/2026,137,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"RIN AND SERI, INSEPARABLE","XAVIER SAL, INFESTED CAPTAIN",,
+RAUL,"RIN AND SERI, INSEPARABLE",4,NAYA,20/04/2026,137,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"XAVIER SAL, INFESTED CAPTAIN","XYRIS, THE WRITHING STORM",,
+DOUGLAS,"XAVIER SAL, INFESTED CAPTAIN",3,SULTAI,20/04/2026,137,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"XYRIS, THE WRITHING STORM","RIN AND SERI, INSEPARABLE",,
+KINA,"XYRIS, THE WRITHING STORM",5,TEMUR,20/04/2026,138,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"RIN AND SERI, INSEPARABLE","XAVIER SAL, INFESTED CAPTAIN",,
+RAUL,"RIN AND SERI, INSEPARABLE",4,NAYA,20/04/2026,138,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"XAVIER SAL, INFESTED CAPTAIN","XYRIS, THE WRITHING STORM",,
+DOUGLAS,"XAVIER SAL, INFESTED CAPTAIN",3,SULTAI,20/04/2026,138,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"XYRIS, THE WRITHING STORM","RIN AND SERI, INSEPARABLE",,
+KINA,"SEPHIROTH, FABLED SOLDIER",3,MONO BLACK,20/04/2026,139,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"BETOR, ANCESTOR'S VOICE","LIESA, SHROUD OF DUSK",,
+RAUL,"BETOR, ANCESTOR'S VOICE",5,ABZAN,20/04/2026,139,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"LIESA, SHROUD OF DUSK","SEPHIROTH, FABLED SOLDIER",,
+DOUGLAS,"LIESA, SHROUD OF DUSK",5,ORZHOV,20/04/2026,139,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"SEPHIROTH, FABLED SOLDIER","BETOR, ANCESTOR'S VOICE",,
+RENE,TIFA LOCKHART,2,MONO GREEN,22/04/2026,140,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT",,
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,22/04/2026,140,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"ROOTHA, MASTERING THE MOMENT",TIFA LOCKHART,,
+DOUGLAS,"ROOTHA, MASTERING THE MOMENT",4,IZZET,22/04/2026,140,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,TIFA LOCKHART,"QUINTORIUS, HISTORY CHASER",,
+KINA,"FEATHER, THE REDEEMED",3,BOROS,22/04/2026,141,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,TIFA LOCKHART,"QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT",
+RENE,TIFA LOCKHART,2,MONO GREEN,22/04/2026,141,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT","FEATHER, THE REDEEMED",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,22/04/2026,141,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"ROOTHA, MASTERING THE MOMENT","FEATHER, THE REDEEMED",TIFA LOCKHART,
+DOUGLAS,"ROOTHA, MASTERING THE MOMENT",4,IZZET,22/04/2026,141,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"FEATHER, THE REDEEMED",TIFA LOCKHART,"QUINTORIUS, HISTORY CHASER",
+KINA,"FINNEAS, ACE ARCHER",2,SELESNYA,24/04/2026,142,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,16,SEASON 2,"GIADA, FONT OF HOPE","QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,24/04/2026,142,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT","FINNEAS, ACE ARCHER",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,24/04/2026,142,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"ROOTHA, MASTERING THE MOMENT","FINNEAS, ACE ARCHER","GIADA, FONT OF HOPE",
+DOUGLAS,"ROOTHA, MASTERING THE MOMENT",4,IZZET,24/04/2026,142,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"FINNEAS, ACE ARCHER","GIADA, FONT OF HOPE","QUINTORIUS, HISTORY CHASER",
+KINA,"WICK, THE WHORLED MIND",4,GRIXIS,26/04/2026,143,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"BLECH, LOAFING PEST",ERIETTE OF THE CHARMED APPLE,"JURI, MASTER OF THE REVUE",
+RAUL,"BLECH, LOAFING PEST",3,GOLGARI,26/04/2026,143,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,ERIETTE OF THE CHARMED APPLE,"JURI, MASTER OF THE REVUE","WICK, THE WHORLED MIND",
+GABRIEL RJ,ERIETTE OF THE CHARMED APPLE,3,ORZHOV,26/04/2026,143,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"JURI, MASTER OF THE REVUE","WICK, THE WHORLED MIND","BLECH, LOAFING PEST",
+DOUGLAS,"JURI, MASTER OF THE REVUE",2,RAKDOS,26/04/2026,143,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"WICK, THE WHORLED MIND","BLECH, LOAFING PEST",ERIETTE OF THE CHARMED APPLE,
+KINA,"WICK, THE WHORLED MIND",4,GRIXIS,26/04/2026,144,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,2,SEASON 2,"RIN AND SERI, INSEPARABLE","SOKRATES, ATHENIAN TEACHER","BREENA, THE DEMAGOGUE",
+RAUL,"RIN AND SERI, INSEPARABLE",4,NAYA,26/04/2026,144,ONLINE,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"SOKRATES, ATHENIAN TEACHER","BREENA, THE DEMAGOGUE","WICK, THE WHORLED MIND",
+GABRIEL RJ,"SOKRATES, ATHENIAN TEACHER",3,AZORIUS,26/04/2026,144,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"BREENA, THE DEMAGOGUE","WICK, THE WHORLED MIND","RIN AND SERI, INSEPARABLE",
+DOUGLAS,"BREENA, THE DEMAGOGUE",3,ORZHOV,26/04/2026,144,ONLINE,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"WICK, THE WHORLED MIND","RIN AND SERI, INSEPARABLE","SOKRATES, ATHENIAN TEACHER",
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,27/05/2026,145,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"YAWGMOTH, THRAN PHYSICIAN","NEKUSAR, THE MINDRAZER",,
+DOUGLAS,"YAWGMOTH, THRAN PHYSICIAN",4,MONO BLACK,27/05/2026,145,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"NEKUSAR, THE MINDRAZER","ELUGE, THE SHORELESS SEA",,
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,27/05/2026,145,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"ELUGE, THE SHORELESS SEA","YAWGMOTH, THRAN PHYSICIAN",,
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,27/05/2026,146,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"ROOTHA, MASTERING THE MOMENT","LATHRIL, BLADE OF THE ELVES",,
+DOUGLAS,"ROOTHA, MASTERING THE MOMENT",4,IZZET,27/05/2026,146,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"LATHRIL, BLADE OF THE ELVES","ELUGE, THE SHORELESS SEA",,
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,27/05/2026,146,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"ELUGE, THE SHORELESS SEA","ROOTHA, MASTERING THE MOMENT",,
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,27/05/2026,147,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,FIRE LORD AZULA,"GISHATH, SUN'S AVATAR",,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,27/05/2026,147,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"GISHATH, SUN'S AVATAR","ELUGE, THE SHORELESS SEA",,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,27/05/2026,147,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"ELUGE, THE SHORELESS SEA",FIRE LORD AZULA,,
+KINA,"FEATHER, THE REDEEMED",3,BOROS,27/05/2026,148,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,FIRE LORD AZULA,"GISHATH, SUN'S AVATAR",,
+DOUGLAS,FIRE LORD AZULA,4,GRIXIS,27/05/2026,148,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,18,SEASON 2,"GISHATH, SUN'S AVATAR","FEATHER, THE REDEEMED",,
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,27/05/2026,148,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"FEATHER, THE REDEEMED",FIRE LORD AZULA,,
+KINA,"ELUGE, THE SHORELESS SEA",4,MONO BLUE,03/06/2026,149,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"LIGHT-PAWS, EMPEROR'S VOICE","NEKUSAR, THE MINDRAZER","QUINTORIUS, HISTORY CHASER",
+DOUGLAS,"LIGHT-PAWS, EMPEROR'S VOICE",2,MONO WHITE,03/06/2026,149,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 2,"NEKUSAR, THE MINDRAZER","QUINTORIUS, HISTORY CHASER","ELUGE, THE SHORELESS SEA",
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,03/06/2026,149,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"QUINTORIUS, HISTORY CHASER","ELUGE, THE SHORELESS SEA","LIGHT-PAWS, EMPEROR'S VOICE",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,03/06/2026,149,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"ELUGE, THE SHORELESS SEA","LIGHT-PAWS, EMPEROR'S VOICE","NEKUSAR, THE MINDRAZER",
+KINA,"FEATHER, THE REDEEMED",3,BOROS,03/06/2026,150,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"MIIRYM, SENTINEL WYRM","NEKUSAR, THE MINDRAZER","KOTIS, THE FANGKEEPER",
+DOUGLAS,"MIIRYM, SENTINEL WYRM",6,TEMUR,03/06/2026,150,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"NEKUSAR, THE MINDRAZER","KOTIS, THE FANGKEEPER","FEATHER, THE REDEEMED",
+RENE,"NEKUSAR, THE MINDRAZER",5,GRIXIS,03/06/2026,150,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,7,SEASON 2,"KOTIS, THE FANGKEEPER","FEATHER, THE REDEEMED","MIIRYM, SENTINEL WYRM",
+ROGER,"KOTIS, THE FANGKEEPER",4,SULTAI,03/06/2026,150,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,10,SEASON 2,"FEATHER, THE REDEEMED","MIIRYM, SENTINEL WYRM","NEKUSAR, THE MINDRAZER",
+KINA,"NEKUSAR, THE MINDRAZER",5,GRIXIS,03/06/2026,151,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"YAWGMOTH, THRAN PHYSICIAN","LATHRIL, BLADE OF THE ELVES","QUINTORIUS, HISTORY CHASER",
+DOUGLAS,"YAWGMOTH, THRAN PHYSICIAN",4,MONO BLACK,03/06/2026,151,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"LATHRIL, BLADE OF THE ELVES","QUINTORIUS, HISTORY CHASER","NEKUSAR, THE MINDRAZER",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,03/06/2026,151,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"QUINTORIUS, HISTORY CHASER","NEKUSAR, THE MINDRAZER","YAWGMOTH, THRAN PHYSICIAN",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,03/06/2026,151,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"NEKUSAR, THE MINDRAZER","YAWGMOTH, THRAN PHYSICIAN","LATHRIL, BLADE OF THE ELVES",
+KINA,"QUINTORIUS, HISTORY CHASER",4,BOROS,01/07/2026,152,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"ROOTHA, MASTERING THE MOMENT","GISHATH, SUN'S AVATAR","ZIMONE, MYSTERY UNRAVALER",
+DOUGLAS,"ROOTHA, MASTERING THE MOMENT",4,IZZET,01/07/2026,152,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"GISHATH, SUN'S AVATAR","ZIMONE, MYSTERY UNRAVALER","QUINTORIUS, HISTORY CHASER",
+RENE,"GISHATH, SUN'S AVATAR",8,NAYA,01/07/2026,152,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,22,SEASON 2,"ZIMONE, MYSTERY UNRAVALER","QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT",
+ROGER,"ZIMONE, MYSTERY UNRAVALER",4,SIMIC,01/07/2026,152,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,13,SEASON 2,"QUINTORIUS, HISTORY CHASER","ROOTHA, MASTERING THE MOMENT","GISHATH, SUN'S AVATAR",
+KINA,"T'CHALLA, THE BLACK PANTHER",3,SELESNYA,01/07/2026,153,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"URZA, LORD HIGH ARTIFICER","GIADA, FONT OF HOPE","QUINTORIUS, HISTORY CHASER",
+DOUGLAS,"URZA, LORD HIGH ARTIFICER",4,MONO BLUE,01/07/2026,153,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,9,SEASON 2,"GIADA, FONT OF HOPE","QUINTORIUS, HISTORY CHASER","T'CHALLA, THE BLACK PANTHER",
+RENE,"GIADA, FONT OF HOPE",2,MONO WHITE,01/07/2026,153,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,11,SEASON 2,"QUINTORIUS, HISTORY CHASER","T'CHALLA, THE BLACK PANTHER","URZA, LORD HIGH ARTIFICER",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,01/07/2026,153,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"T'CHALLA, THE BLACK PANTHER","URZA, LORD HIGH ARTIFICER","GIADA, FONT OF HOPE",
+KINA,"T'CHALLA, THE BLACK PANTHER",3,SELESNYA,15/07/2026,154,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART","QUINTORIUS, HISTORY CHASER",
+DOUGLAS,"DOCTOR DOOM, KING OF LATVERIA",4,GRIXIS,15/07/2026,154,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 2,"QUINTORIUS, HISTORY CHASER","T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA",
+RENE,"LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",6,FIVE COLOR,15/07/2026,154,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA","QUINTORIUS, HISTORY CHASER",
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,15/07/2026,154,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",
+KINA,"T'CHALLA, THE BLACK PANTHER",3,SELESNYA,15/07/2026,155,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART","QUINTORIUS, HISTORY CHASER","YARUS, ROAR OF THE OLD GODS"
+DOUGLAS,"DOCTOR DOOM, KING OF LATVERIA",4,GRIXIS,15/07/2026,155,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 2,"LEONARDO, THE BALANCE + MICHELANGELO, THE HEART","QUINTORIUS, HISTORY CHASER","YARUS, ROAR OF THE OLD GODS","T'CHALLA, THE BLACK PANTHER"
+RENE,"LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",6,FIVE COLOR,15/07/2026,155,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"QUINTORIUS, HISTORY CHASER","YARUS, ROAR OF THE OLD GODS","T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA"
+ROGER,"QUINTORIUS, HISTORY CHASER",4,BOROS,15/07/2026,155,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,8,SEASON 2,"YARUS, ROAR OF THE OLD GODS","T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART"
+MATEUS HERRMANN,"YARUS, ROAR OF THE OLD GODS",4,GRUUL,15/07/2026,155,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,1,SEASON 2,"T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART","QUINTORIUS, HISTORY CHASER"
+KINA,"T'CHALLA, THE BLACK PANTHER",3,SELESNYA,22/07/2026,156,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"DOCTOR DOOM, KING OF LATVERIA","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",,
+DOUGLAS,"DOCTOR DOOM, KING OF LATVERIA",4,GRIXIS,22/07/2026,156,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 2,"T'CHALLA, THE BLACK PANTHER","LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",,
+RENE,"LEONARDO, THE BALANCE + MICHELANGELO, THE HEART",6,FIVE COLOR,22/07/2026,156,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,3,SEASON 2,"T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA",,
+KINA,"T'CHALLA, THE BLACK PANTHER",3,SELESNYA,22/07/2026,157,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,5,SEASON 2,"DOCTOR DOOM, KING OF LATVERIA","LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE",
+DOUGLAS,"DOCTOR DOOM, KING OF LATVERIA",4,GRIXIS,22/07/2026,157,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,4,SEASON 2,"LATHRIL, BLADE OF THE ELVES","GIADA, FONT OF HOPE","T'CHALLA, THE BLACK PANTHER",
+RENE,"LATHRIL, BLADE OF THE ELVES",4,GOLGARI,22/07/2026,157,FÍSICO,0,1,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,26,SEASON 2,"GIADA, FONT OF HOPE","T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA",
+RAUL,"GIADA, FONT OF HOPE",2,MONO WHITE,22/07/2026,157,FÍSICO,1,0,LIVRE,NÃO REGISTRADO,NÃO REGISTRADO,17,SEASON 2,"T'CHALLA, THE BLACK PANTHER","DOCTOR DOOM, KING OF LATVERIA","LATHRIL, BLADE OF THE ELVES",</script>
+<script>
+(function(){
+'use strict';
+/* ===== CONFIGURAÇÃO =====
+   Link CSV da aba BASE publicada na web. Se a aba BASE não for a primeira do arquivo,
+   acrescente no fim do link: &gid=NÚMERO_DA_ABA  (o número aparece na barra de endereço, depois de gid=).
+   Deixe vazio para ver só os dados de exemplo. */
+var CONFIG={ SHEET_CSV_URL:'https://docs.google.com/spreadsheets/d/e/2PACX-1vSzhltdrwTR7ONr-CkmhrO5aPcdNZq_VNCBAnbQ2bfDjbPRUaH-FEEe8lY9vkKNGQ/pub?output=csv' };
+
+var $=function(s){return document.querySelector(s)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var pct=function(x){return Math.round(x*100)+'%'};
+var norm=function(s){return String(s==null?'':s).normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim()};
+var NAMES={W:'Branco',U:'Azul',B:'Preto',R:'Vermelho',G:'Verde',C:'Incolor'};
+var ORDER='WUBRGC';
+var WORDS={branco:'W',azul:'U',preto:'B',vermelho:'R',verde:'G',incolor:'C',white:'W',blue:'U',black:'B',red:'R',green:'G',colorless:'C'};
+var GRAD={W:'#E6DCA8',U:'#2F6FB2',B:'#3A3040',R:'#C8452F',G:'#2F8A55',C:'#8A8F98'};
+var MONTHS=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+
+/* ---------- ícones de mana (desenhos próprios, simplificados) ---------- */
+var GL={
+  W:{bg:'#EFE6B8',fg:'#8A6A12',svg:'<circle cx="12" cy="12" r="3.6" fill="FG"/><path d="M12 3.2v3M12 17.8v3M3.2 12h3M17.8 12h3M5.8 5.8l2.1 2.1M16.1 16.1l2.1 2.1M18.2 5.8l-2.1 2.1M7.9 16.1l-2.1 2.1" stroke="FG" stroke-width="1.8" stroke-linecap="round" fill="none"/>'},
+  U:{bg:'#3C84C9',fg:'#F2F8FF',svg:'<path d="M12 4.2c3.1 3.7 5.1 6.3 5.1 9a5.1 5.1 0 0 1-10.2 0c0-2.7 2-5.3 5.1-9z" fill="FG"/>'},
+  B:{bg:'#3B3338',fg:'#E7E0E4',svg:'<path d="M12 4.4c-3.7 0-6.1 2.4-6.1 5.7 0 1.8.8 3.1 2.1 3.9v3.2h8v-3.2c1.3-.8 2.1-2.1 2.1-3.9 0-3.3-2.4-5.7-6.1-5.7z" fill="FG"/><circle cx="9.4" cy="10.8" r="1.6" fill="BG"/><circle cx="14.6" cy="10.8" r="1.6" fill="BG"/><path d="M12 12.9l-1 1.9h2z" fill="BG"/>'},
+  R:{bg:'#D4503A',fg:'#FFF1E8',svg:'<path d="M12.6 3.6c.5 2.8-1.1 4-2.5 5.5C8.8 10.5 8 11.9 8 13.8a4.1 4.1 0 0 0 8.2 0c0-1.6-.6-2.7-1.5-3.7-.2 1.1-.7 1.8-1.4 2.1.4-2.6-.1-5.6-1.5-8.6z" fill="FG"/>'},
+  G:{bg:'#2F8D58',fg:'#EAF8EF',svg:'<path d="M12 3.6l4.8 6.2h-2.4l3.2 4.4h-4.6V19h-2v-4.8H6.4l3.2-4.4H7.2z" fill="FG"/>'},
+  C:{bg:'#B3B6BC',fg:'#3C4048',svg:'<path d="M12 4.2l4.6 7.8-4.6 7.8-4.6-7.8z" fill="FG"/>'}
+};
+function pipSvg(c,big){
+  var g=GL[c];
+  return '<svg class="pip'+(big?' big':'')+'" viewBox="0 0 24 24" role="img" aria-label="'+NAMES[c]+'"><title>'+NAMES[c]+'</title><circle cx="12" cy="12" r="11.4" fill="'+g.bg+'" stroke="rgba(0,0,0,.35)" stroke-width="1"/>'+g.svg.replace(/FG/g,g.fg).replace(/BG/g,g.bg)+'</svg>';
+}
+var pips=function(key,big){
+  if(!key) return '<span class="dim">sem cor</span>';
+  return key.split('').map(function(c){return pipSvg(c,big)}).join('');
+};
+
+/* ---------- leitura do CSV ---------- */
+function parseCSV(text){
+  text=text.replace(/^﻿/,'');
+  var first=text.split(/\r?\n/)[0]||'';
+  var cnt=function(c){return first.split(c).length-1};
+  var delim=cnt(';')>cnt(',')?';':(cnt('\t')>cnt(',')?'\t':',');
+  var rows=[],row=[],cur='',q=false;
+  for(var i=0;i<text.length;i++){
+    var ch=text[i];
+    if(q){
+      if(ch==='"'){ if(text[i+1]==='"'){cur+='"';i++;} else q=false; }
+      else cur+=ch;
+    }else if(ch==='"'){q=true;}
+    else if(ch===delim){row.push(cur);cur='';}
+    else if(ch==='\n'||ch==='\r'){ if(ch==='\r'&&text[i+1]==='\n')i++; row.push(cur);cur='';rows.push(row);row=[]; }
+    else cur+=ch;
+  }
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows.filter(function(r){return r.some(function(c){return c.trim()!==''})});
+}
+/* ---------- cores: nomes de guilda e afins viram letras WUBRG ---------- */
+var GUILD={'mono white':'W','mono blue':'U','mono black':'B','mono red':'R','mono green':'G','colorless':'C','incolor':'C',
+  'azorius':'WU','dimir':'UB','rakdos':'BR','gruul':'RG','selesnya':'GW','orzhov':'WB','izzet':'UR','golgari':'BG','boros':'RW','simic':'GU',
+  'bant':'GWU','esper':'WUB','grixis':'UBR','jund':'BRG','naya':'RGW','abzan':'WBG','jeskai':'URW','sultai':'BGU','mardu':'RWB','temur':'GUR',
+  'yore-tiller':'WUBR','glint-eye':'UBRG','dune-brood':'WBRG','ink-treader':'WURG','witch-maw':'WUBG',
+  'five color':'WUBRG','five colour':'WUBRG','5 color':'WUBRG','wubrg':'WUBRG'};
+function canon(s){ var seen={}; s.split('').forEach(function(c){seen[c]=1}); return ORDER.split('').filter(function(c){return seen[c]}).join(''); }
+function parseColors(v){
+  var raw=String(v==null?'':v).trim(); if(!raw) return '';
+  var s=norm(raw);
+  if(GUILD[s]) return canon(GUILD[s]);
+  var found={}, any=false;
+  Object.keys(WORDS).forEach(function(w){ if(s.indexOf(w)>=0){found[WORDS[w]]=1;any=true;} });
+  if(!any && /^[WUBRGCwubrgc\s\/,\-]+$/.test(raw)){
+    raw.toUpperCase().split('').forEach(function(ch){ if(ORDER.indexOf(ch)>=0){found[ch]=1;any=true;} });
+  }
+  if(Object.keys(found).length>1) delete found.C;
+  return Object.keys(found).sort(function(a,b){return ORDER.indexOf(a)-ORDER.indexOf(b)}).join('');
+}
+function parseDate(v,mdy){
+  var s=String(v==null?'':v).trim(), m;
+  if((m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))){
+    var y=+m[3]; if(y<100)y+=2000;
+    return new Date(y,(mdy?+m[1]:+m[2])-1,mdy?+m[2]:+m[1]);
+  }
+  if((m=s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return new Date(+m[1],+m[2]-1,+m[3]);
+  return null;
+}
+function fmtDate(d,raw){
+  if(d) return d.getDate()+'/'+MONTHS[d.getMonth()]+'/'+String(d.getFullYear()).slice(2);
+  return raw||'';
+}
+function parseWin(v){ return /^(v|vit|ganhou|venceu|win|w$|1$|sim)/.test(norm(v)); }
+
+/* ---------- nomes: a planilha vem em CAIXA ALTA, aqui vira Nome Próprio ---------- */
+var SMALL={of:1,the:1,and:1,in:1,to:1,a:1,an:1,for:1,from:1,on:1,at:1,by:1,or:1,with:1};
+var KEEP={ceo:'CEO',ii:'II',iii:'III',iv:'IV',vi:'VI',vii:'VII',viii:'VIII',ix:'IX',xi:'XI',xii:'XII'};
+function nice(s,short){
+  s=String(s==null?'':s).replace(/\s+/g,' ').trim();
+  if(!s||s!==s.toUpperCase()) return s;
+  return s.toLowerCase().split(' ').map(function(w,i){
+    var core=w.replace(/[^\p{L}]/gu,'');
+    if(!core) return w;
+    if(KEEP[core]) return w.replace(core,KEEP[core]);
+    if(short&&core.length<=2) return w.toUpperCase();
+    if(i>0&&SMALL[core]) return w;
+    return w.replace(/(^|-)(\p{L})/gu,function(m,p,l){return p+l.toUpperCase();});
+  }).join(' ');
+}
+function gname(g){ return '#'+g.num+(g.tag||''); }
+function gcmp(x,y){ return y.num-x.num||String(y.tag).localeCompare(String(x.tag)); }
+
+/* ---------- leitura da planilha (uma linha = um piloto numa partida) ---------- */
+function parseRows(table){
+  if(table.length<2) throw new Error('O arquivo está vazio ou só tem o cabeçalho.');
+  var H=table[0].map(norm);
+  var find=function(fn){return H.findIndex(fn)};
+  var iNum=find(function(h){return h.indexOf('numero')>=0||/^n[^a-z0-9\s]?\s*do jogo/.test(h)||h==='jogo'||h==='#'});
+  var iDate=find(function(h){return h==='data'||h.indexOf('data ')===0});
+  var iPl=find(function(h){return h.indexOf('piloto')>=0||h.indexOf('jogador')>=0});
+  var iCmd=find(function(h){return h.indexOf('comandante')===0&&h.indexOf('advers')<0&&h.indexOf('oponent')<0});
+  var iCol=find(function(h){return h.indexOf('identidade')>=0||/(^| )cor(es)?( |$)/.test(h)});
+  var iMana=find(function(h){return h.indexOf('mana')>=0});
+  var iWin=find(function(h){return h==='vitoria'||h==='vitorias'});
+  var iRes=iWin>=0?-1:find(function(h){return h.indexOf('resultado')>=0||h.indexOf('ganhou')>=0||(h.indexOf('venceu')>=0&&h.indexOf('como')<0)});
+  var iSea=find(function(h){return h.indexOf('temporada')>=0||h.indexOf('season')>=0});
+  var iFmt=find(function(h){return h==='formato'});
+  var opp=[]; H.forEach(function(h,i){ if(h.indexOf('advers')>=0||h.indexOf('oponent')>=0||/^adv( |\d|$)/.test(h)) opp.push(i); });
+  var miss=[]; if(iPl<0)miss.push('PILOTO'); if(iCmd<0)miss.push('COMANDANTE'); if(iWin<0&&iRes<0)miss.push('VITORIA');
+  if(miss.length) throw new Error('Não encontrei estas colunas: '+miss.join(', ')+'.');
+
+  var cmap={},pmap={};
+  var cn=function(v){var k=norm(v); if(!k) return ''; if(!cmap[k]) cmap[k]=nice(v); return cmap[k];};
+  var pn=function(v){var k=norm(v); if(!k) return ''; if(!pmap[k]) pmap[k]=nice(v,true); return pmap[k];};
+  var truthy=function(v){var s=norm(v); return s==='1'||s==='true'||s==='sim'||s==='x'||s==='v'||parseFloat(s)>0;};
+  var rows=[], seas={}, fmts={}, dmy=0, mdy=0;
+  table.slice(1).forEach(function(r,idx){
+    var player=pn(r[iPl]), cmd=cn(r[iCmd]);
+    if(!player||!cmd) return;
+    var num=iNum>=0?parseInt(r[iNum],10):NaN; if(isNaN(num)) num=idx+1;
+    var raw=iDate>=0?String(r[iDate]||'').trim():'';
+    var m=raw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.]\d{2,4}/);
+    if(m){ if(+m[1]>12) dmy++; else if(+m[2]>12) mdy++; }
+    var win=iWin>=0?truthy(r[iWin]):parseWin(r[iRes]);
+    var colors=iCol>=0?parseColors(r[iCol]):'';
+    var mana=iMana>=0?parseInt(r[iMana],10):NaN;
+    var season=iSea>=0?nice(r[iSea]):'', fmt=iFmt>=0?nice(r[iFmt]):'';
+    if(season) seas[season]=1; if(fmt) fmts[fmt]=1;
+    rows.push({game:num,dateRaw:raw,date:null,player:player,cmd:cmd,colors:colors,cname:iCol>=0?nice(r[iCol]):'',mana:mana,win:win,
+      opps:opp.map(function(i){return cn(r[i])}).filter(Boolean),season:season,fmt:fmt});
+  });
+  if(!rows.length) throw new Error('Nenhuma linha válida encontrada.');
+  var useMdy=mdy>0&&dmy===0;
+  rows.forEach(function(r){ r.date=parseDate(r.dateRaw,useMdy); });
+  return {rows:rows,seasons:Object.keys(seas).sort(),formats:Object.keys(fmts).sort()};
+}
+
+/* mesmo número de jogo com mais de uma mesa (ex.: duas mesas de 4 ao mesmo tempo) vira partidas separadas */
+function splitPods(rs){
+  if(rs.length<6) return [rs];
+  var par=rs.map(function(_,i){return i});
+  var f=function(x){while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x};
+  for(var i=0;i<rs.length;i++) for(var j=i+1;j<rs.length;j++){
+    if(rs[i].opps.indexOf(rs[j].cmd)>=0&&rs[j].opps.indexOf(rs[i].cmd)>=0) par[f(i)]=f(j);
+  }
+  var comp={},keys=[];
+  rs.forEach(function(r,i){var k=f(i); if(!comp[k]){comp[k]=[];keys.push(k);} comp[k].push(r);});
+  var out=keys.map(function(k){return comp[k]});
+  if(out.some(function(c){return c.length<2})) return [rs];
+  return out;
+}
+
+function derive(rows){
+  var info={},klabel={},byNum={},order=[];
+  rows.forEach(function(r){
+    if(!info[r.cmd]) info[r.cmd]={colors:r.colors,mana:r.mana,cname:r.cname};
+    else if(!info[r.cmd].colors&&r.colors){info[r.cmd].colors=r.colors;info[r.cmd].cname=r.cname;}
+    if(r.colors&&r.cname&&!klabel[r.colors]) klabel[r.colors]=r.cname;
+    var g=byNum[r.game]; if(!g){g=byNum[r.game]=[];order.push(r.game);} g.push(r);
+  });
+  var pods=[];
+  order.forEach(function(num){
+    var groups=splitPods(byNum[num]);
+    groups.forEach(function(grp,idx){
+      var p={num:num,tag:groups.length>1?String.fromCharCode(65+idx):'',date:grp[0].date,dateRaw:grp[0].dateRaw,season:grp[0].season,fmt:grp[0].fmt,cmds:{},winners:[],pilots:{}};
+      grp.forEach(function(r){
+        p.cmds[r.cmd]=1; r.opps.forEach(function(o){p.cmds[o]=1});
+        if(r.win&&p.winners.indexOf(r.cmd)<0) p.winners.push(r.cmd);
+        if(!p.pilots[r.cmd]) p.pilots[r.cmd]=r.player;
+      });
+      pods.push(p);
+    });
+  });
+  var pc={},pw={},cg={};
+  rows.forEach(function(r){
+    pc[r.player]=(pc[r.player]||0)+1; if(r.win) pw[r.player]=(pw[r.player]||0)+1;
+    var o=cg[r.cmd]||(cg[r.cmd]={g:0,w:0}); o.g++; if(r.win) o.w++;
+  });
+  var players=Object.keys(pc).sort(function(a,b){return pc[b]-pc[a]||a.localeCompare(b,'pt')});
+  var cmdList=Object.keys(cg).sort(function(a,b){return a.localeCompare(b,'pt')});
+  var byGames=Object.keys(cg).sort(function(a,b){return cg[b].g-cg[a].g||cg[b].w-cg[a].w});
+  return {rows:rows,games:pods,info:info,klabel:klabel,players:players,pc:pc,pw:pw,cg:cg,cmdList:cmdList,defA:byGames[0]||'',defB:byGames[1]||byGames[0]||''};
+}
+
+/* ---------- estatísticas ---------- */
+function agg(list,keyFn){
+  var m={},order=[];
+  list.forEach(function(r){
+    var k=keyFn(r); if(k==null||k==='') return;
+    if(!m[k]){m[k]={key:k,g:0,w:0,l:0};order.push(k);}
+    m[k].g++; if(r.win) m[k].w++; else m[k].l++;
+  });
+  return order.map(function(k){var o=m[k]; o.rate=o.w/o.g; return o;});
+}
+function pick(arr,cmp){ if(!arr.length) return null; return arr.reduce(function(b,o){return cmp(o,b)>0?o:b}); }
+
+/* ---------- estado e componentes ---------- */
+var state={data:null,raw:null,isSample:false,season:'',fmt:'',player:'',minG:3,cmdA:'',cmdB:'',label:'',cq:'',cpl:'',ccol:'',skey:'rate',sdir:-1};
+var sampleTable=null;
+
+function tile(name){
+  var inf=state.data.info[name]||{}; var k=inf.colors||'C';
+  var cols=k.split('').map(function(c){return GRAD[c]});
+  if(cols.length===1) cols.push(cols[0]);
+  var ini=name.replace(/^the\s+/i,'').split(/[\s,]+/).filter(Boolean).slice(0,2).map(function(w){return w[0]}).join('').toUpperCase();
+  return '<span class="tile" style="background:linear-gradient(150deg,'+cols.join(',')+')"><b>'+esc(ini)+'</b></span>';
+}
+function cardFig(name,cls){
+  if(!name) return '';
+  var inf=state.data.info[name]||{}; var k=inf.colors||'C';
+  var cols=k.split('').map(function(c){return GRAD[c]});
+  if(cols.length===1) cols.push(cols[0]);
+  /* na versão hospedada fora do Artifact, esta imagem carrega a carta real do Scryfall; aqui ela é bloqueada e fica o quadro */
+  var url='https://api.scryfall.com/cards/named?format=image&version=normal&fuzzy='+encodeURIComponent(name.split(' + ')[0]);
+  return '<figure class="card '+cls+'" style="--g:linear-gradient(150deg,'+cols.join(',')+')"><div class="cfb"><span class="cn">'+esc(name)+'</span><span class="cp">'+pips(inf.colors,true)+'</span></div><img src="'+url+'" alt="" loading="lazy"></figure>';
+}
+function cmdRow(label,o,big,unit,msg){
+  if(!o) return '<div class="cmd"><span class="tile ghost"></span><div><span class="lbl">'+label+'</span><div class="name mut">Sem dados</div><div class="sub2">'+msg+'</div></div><div class="metric"><b>—</b></div></div>';
+  var inf=state.data.info[o.key]||{};
+  return '<div class="cmd">'+tile(o.key)+'<div><span class="lbl">'+label+'</span><div class="name">'+esc(o.key)+'</div><div class="sub2">'+pips(inf.colors)+'<span>'+o.g+' partidas · '+o.w+'V–'+o.l+'D</span></div></div><div class="metric"><b>'+big+'</b><small>'+unit+'</small></div></div>';
+}
+function colorRow(label,o,big,unit,msg){
+  if(!o) return '<div class="cmd"><span class="pipsbox"></span><div><span class="lbl">'+label+'</span><div class="name mut">Sem dados</div><div class="sub2">'+msg+'</div></div><div class="metric"><b>—</b></div></div>';
+  var nm=state.data.klabel[o.key]||o.key.split('').map(function(c){return NAMES[c]}).join(' / ');
+  return '<div class="cmd"><span class="pipsbox">'+pips(o.key,true)+'</span><div><span class="lbl">'+label+'</span><div class="name">'+esc(nm)+'</div><div class="sub2"><span>'+o.g+' partidas · '+o.w+'V–'+o.l+'D</span></div></div><div class="metric"><b>'+big+'</b><small>'+unit+'</small></div></div>';
+}
+function gi(main,meta,extra,right){
+  return '<div class="gi"><div class="gi-main"><div class="gi-name">'+main+'</div><div class="gi-meta">'+meta+'</div>'+(extra||'')+'</div>'+right+'</div>';
+}
+
+/* ---------- página 1: status do jogador ---------- */
+function renderPlayer(){
+  var S=state,D=S.data;
+  var rows=D.rows.filter(function(r){return r.player===S.player});
+  var cur=S.player;
+  var side='<aside class="side"><span class="lbl side-h">Jogador</span><button class="pbtn" id="pickBtn" type="button" aria-haspopup="dialog"><span class="pb-main"><b>'+esc(cur)+'</b><small>'+D.pc[cur]+' partidas · '+pct((D.pw[cur]||0)/D.pc[cur])+' de vitórias</small></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>'+
+    '<label class="field" for="minG"><span>Mínimo de partidas nos rankings por %</span><select id="minG">'+[1,2,3,5,10].map(function(n){
+    return '<option value="'+n+'"'+(n===S.minG?' selected':'')+'>'+n+'</option>';}).join('')+'</select></label></aside>';
+  if(!rows.length){ $('#view').innerHTML='<div class="layout">'+side+'<p class="empty">Sem partidas para este jogador.</p></div>'; return; }
+
+  var g=rows.length, w=rows.filter(function(r){return r.win}).length, l=g-w, rate=w/g;
+  var byC=agg(rows,function(r){return r.cmd});
+  var elig=byC.filter(function(o){return o.g>=S.minG});
+  var pref=pick(byC,function(a,b){return a.g-b.g||a.w-b.w});
+  var mostW=pick(byC,function(a,b){return a.w-b.w||a.rate-b.rate});
+  var bestR=pick(elig,function(a,b){return a.rate-b.rate||a.g-b.g});
+  var mostL=pick(byC,function(a,b){return a.l-b.l||(a.l/a.g)-(b.l/b.g)});
+  var worstR=pick(elig,function(a,b){return (1-a.rate)-(1-b.rate)||a.g-b.g});
+  if(mostW&&mostW.w===0) mostW=null;
+  if(mostL&&mostL.l===0) mostL=null;
+  var noMin='Nenhum comandante com '+S.minG+'+ partidas';
+
+  var byK=agg(rows,function(r){return r.colors});
+  var eligK=byK.filter(function(o){return o.g>=S.minG});
+  var prefK=pick(byK,function(a,b){return a.g-b.g||a.w-b.w});
+  var bestK=pick(eligK,function(a,b){return a.rate-b.rate||a.g-b.g});
+  var worstK=pick(eligK,function(a,b){return b.rate-a.rate||a.g-b.g});
+  var noMinK='Nenhuma identidade com '+S.minG+'+ partidas';
+
+  var R=46,Cc=2*Math.PI*R;
+  var donut='<svg class="donut" viewBox="0 0 120 120" role="img" aria-label="'+w+' vitórias e '+l+' derrotas"><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="var(--loss)" stroke-width="16"/><circle cx="60" cy="60" r="'+R+'" fill="none" stroke="var(--win)" stroke-width="16" stroke-dasharray="'+(Cc*rate).toFixed(2)+' '+Cc.toFixed(2)+'" transform="rotate(-90 60 60)"/><text x="60" y="60" text-anchor="middle" class="dn">'+pct(rate)+'</text><text x="60" y="76" text-anchor="middle" class="dl">win rate</text></svg>';
+
+  var last=rows.slice().sort(function(a,b){return b.game-a.game}).slice(0,10);
+  var lastTable=last.map(function(r){
+    return '<tr><td class="nw">'+esc(fmtDate(r.date,r.dateRaw))+'</td><td class="dim n">#'+r.game+'</td><td>'+esc(r.cmd)+'</td><td class="nw">'+pips(r.colors)+'</td><td class="dim">'+esc(r.opps.join(' · '))+'</td><td><span class="res '+(r.win?'win':'loss')+'">'+(r.win?'Vitória':'Derrota')+'</span></td></tr>';}).join('');
+  var lastList=last.map(function(r){
+    return gi(esc(r.cmd),pips(r.colors)+'<span>'+esc(fmtDate(r.date,r.dateRaw))+' · #'+r.game+'</span>',r.opps.length?'<div class="gi-opp">vs '+esc(r.opps.join(' · '))+'</div>':'','<span class="res '+(r.win?'win':'loss')+'">'+(r.win?'Vitória':'Derrota')+'</span>');}).join('');
+
+  var all=byC.slice().sort(function(a,b){return b.g-a.g||b.rate-a.rate});
+  var allTable=all.map(function(o){
+    var inf=D.info[o.key]||{};
+    return '<tr><td>'+esc(o.key)+'</td><td class="nw">'+pips(inf.colors)+'</td><td class="n">'+o.g+'</td><td class="n">'+o.w+'</td><td class="n">'+o.l+'</td><td><div class="rb"><span class="track"><i style="width:'+Math.round(o.rate*100)+'%"></i></span><span class="v">'+pct(o.rate)+'</span></div></td></tr>';}).join('');
+  var allList=all.map(function(o){
+    var inf=D.info[o.key]||{};
+    return gi(esc(o.key),pips(inf.colors)+'<span>'+o.g+' partidas · '+o.w+'V–'+o.l+'D</span>','<div class="rb"><span class="track"><i style="width:'+Math.round(o.rate*100)+'%"></i></span></div>','<div class="metric"><b>'+pct(o.rate)+'</b></div>');}).join('');
+
+  $('#view').innerHTML='<div class="layout">'+side+'<div class="content">'+
+  '<div class="grid">'+
+    '<section class="panel"><h2>Resumo</h2><div class="sum">'+donut+'<div class="stats"><div><b>'+g+'</b><small>Partidas</small></div><div class="w"><b>'+w+'</b><small>Vitórias</small></div><div class="l"><b>'+l+'</b><small>Derrotas</small></div></div></div>'+
+      cmdRow('Mais jogado',pref,pref?pct(pref.rate):'','win rate','')+'</section>'+
+    '<section class="panel"><h2>Identidade de cor</h2>'+
+      colorRow('Mais jogada',prefK,prefK?prefK.g:'','partidas',noMinK)+
+      colorRow('Melhor win rate',bestK,bestK?pct(bestK.rate):'','win rate',noMinK)+
+      colorRow('Pior win rate',worstK,worstK?pct(worstK.rate):'','win rate',noMinK)+'</section>'+
+    '<section class="panel"><h2>Melhores comandantes</h2>'+
+      cmdRow('Mais vitórias',mostW,mostW?mostW.w:'','vitórias','Ainda sem vitórias')+
+      cmdRow('Maior win rate',bestR,bestR?pct(bestR.rate):'','win rate',noMin)+'</section>'+
+    '<section class="panel"><h2>Piores comandantes</h2>'+
+      cmdRow('Mais derrotas',mostL,mostL?mostL.l:'','derrotas','Ainda sem derrotas')+
+      cmdRow('Maior % de derrotas',worstR,worstR?pct(1-worstR.rate):'','derrotas',noMin)+'</section>'+
+  '</div>'+
+  '<section class="panel full"><h2>Últimas 10 partidas</h2>'+
+    '<div class="scroll desk"><table><thead><tr><th>Data</th><th class="n">Jogo</th><th>Comandante</th><th>Cores</th><th>Adversários</th><th>Resultado</th></tr></thead><tbody>'+lastTable+'</tbody></table></div>'+
+    '<div class="mob">'+lastList+'</div></section>'+
+  '<section class="panel full"><h2>Todos os comandantes de '+esc(S.player)+'</h2>'+
+    '<div class="scroll desk"><table><thead><tr><th>Comandante</th><th>Cores</th><th class="n">Partidas</th><th class="n">V</th><th class="n">D</th><th>Win rate</th></tr></thead><tbody>'+allTable+'</tbody></table></div>'+
+    '<div class="mob">'+allList+'</div></section>'+
+  '</div></div>';
+}
+
+/* ---------- página: visão geral ---------- */
+function pct1(x){ return (Math.round(x*1000)/10).toFixed(1).replace('.',',')+'%'; }
+var ACC={W:'#E8DDA0',U:'#4F94E6',B:'#A483DA',R:'#E5604A',G:'#4EB36D',C:'#A6ACB6'};
+function artImg(name){
+  /* na versão hospedada fora do Artifact, carrega a arte da carta no Scryfall; aqui fica o degradê de cores */
+  var url='https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy='+encodeURIComponent(name.split(' + ')[0]);
+  return '<img src="'+url+'" alt="" loading="lazy">';
+}
+function ovCard(g){
+  var D=state.data, w=g.winners[0];
+  var meta='Jogo '+gname(g)+' · '+fmtDate(g.date,g.dateRaw);
+  var rest=Object.keys(g.cmds).filter(function(c){return g.winners.indexOf(c)<0}).join(' · ');
+  var foot='<div class="ov-foot">'+(g.winners.length>1?'Também venceram: '+esc(g.winners.slice(1).join(' · '))+'. ':'')+(rest?'Mesa: '+esc(rest):'')+'</div>';
+  if(!w){
+    return '<article class="ov" style="--c1:#A6ACB6;--c2:#A6ACB6;--g:linear-gradient(150deg,#2A3140,#161B26)"><div class="ov-art"><span class="ov-stripe"></span><span class="ov-badge">'+esc(meta)+'</span><div class="ov-title"><b>Sem vencedor</b><small>Resultado não registrado</small></div></div><div class="ov-stats"><div><small>Vitórias</small><b>—</b></div><div><small>Taxa de vitórias</small><b class="r">—</b></div><div><small>Partidas</small><b>—</b></div></div>'+foot+'</article>';
+  }
+  var inf=D.info[w]||{}, o=D.cg[w]||{g:0,w:0}, k=inf.colors||'C';
+  var cols=k.split('').map(function(c){return GRAD[c]});
+  if(cols.length===1) cols.push(cols[0]);
+  var c1=ACC[k.charAt(0)]||ACC.C, c2=ACC[k.charAt(k.length>1?1:0)]||c1;
+  var pilot=g.pilots[w]||'';
+  return '<article class="ov" style="--c1:'+c1+';--c2:'+c2+';--g:linear-gradient(150deg,'+cols.join(',')+')">'+
+    '<div class="ov-art"><span class="ov-stripe"></span><span class="ov-badge">'+esc(meta)+'</span><span class="ov-pips">'+pips(inf.colors)+'</span>'+artImg(w)+
+    '<div class="ov-title"><b>'+esc(w)+'</b><small>'+(pilot?esc(pilot)+' · ':'')+'venceu a partida</small></div></div>'+
+    '<div class="ov-stats"><div><small>Vitórias</small><b>'+o.w+'</b></div><div><small>Taxa de vitórias</small><b class="r">'+(o.g?pct1(o.w/o.g):'—')+'</b></div><div><small>Partidas</small><b>'+o.g+'</b></div></div>'+foot+'</article>';
+}
+function renderOverview(){
+  var D=state.data;
+  var last=D.games.slice().sort(gcmp).slice(0,5);
+  var ts=D.games.filter(function(g){return g.date}).map(function(g){return g.date.getTime()});
+  var period=ts.length?fmtDate(new Date(Math.min.apply(null,ts)))+' a '+fmtDate(new Date(Math.max.apply(null,ts))):'—';
+  $('#view').innerHTML='<section class="panel full"><div class="ovhead"><h2>Últimas '+last.length+' partidas</h2><div class="ovnav"><button class="btn" id="ovPrev" type="button" aria-label="Anteriores">‹</button><button class="btn" id="ovNext" type="button" aria-label="Próximas">›</button></div></div>'+
+    '<div class="ovrow" id="ovrow">'+last.map(ovCard).join('')+'</div></section>'+
+    '<section class="panel full"><h2>Resumo geral</h2><div class="facts">'+
+    '<div><small>Partidas registradas</small><b>'+D.games.length+'</b></div>'+
+    '<div><small>Jogadores</small><b>'+D.players.length+'</b></div>'+
+    '<div><small>Comandantes</small><b>'+D.cmdList.length+'</b></div>'+
+    '<div><small>Período</small><b class="sm">'+esc(period)+'</b></div></div></section>';
+}
+
+/* ---------- página: comandantes (ranking geral) ---------- */
+function cmdBase(){
+  var S=state,D=S.data,list;
+  if(S.cpl){
+    list=agg(D.rows.filter(function(r){return r.player===S.cpl}),function(r){return r.cmd});
+  }else{
+    /* sem jogador escolhido: conta toda partida em que o comandante estava na mesa */
+    list=Object.keys(D.cg).map(function(k){var o=D.cg[k];return {key:k,g:o.g,w:o.w,l:o.g-o.w,rate:o.w/o.g};});
+  }
+  var qn=norm(S.cq);
+  return list.filter(function(o){
+    var col=(D.info[o.key]||{}).colors||'';
+    if(qn&&norm(o.key).indexOf(qn)<0) return false;
+    for(var i=0;i<S.ccol.length;i++){ if(col.indexOf(S.ccol.charAt(i))<0) return false; }
+    return true;
+  });
+}
+function cmdResults(){
+  var S=state,D=S.data;
+  var list=cmdBase();
+  var shown=list.filter(function(o){return o.g>=S.minG});
+  var pilotsBy={};
+  D.rows.forEach(function(r){var o=pilotsBy[r.cmd]||(pilotsBy[r.cmd]={}); o[r.player]=(o[r.player]||0)+1;});
+  var pilotTxt=function(c){var o=pilotsBy[c]||{}; return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).map(function(p){return p+' ('+o[p]+')'}).join(', ');};
+  var best=pick(shown,function(a,b){return a.rate-b.rate||a.g-b.g});
+  var worst=pick(shown,function(a,b){return b.rate-a.rate||a.g-b.g});
+  var most=pick(list,function(a,b){return a.g-b.g||a.w-b.w});
+  var noMin='Nenhum comandante com '+S.minG+'+ partidas';
+  var kp='<div class="kpis">'+
+    '<section class="panel">'+cmdRow('Mais jogado',most,most?most.g:'','partidas','Sem dados')+'</section>'+
+    '<section class="panel">'+cmdRow('Melhor win rate',best,best?pct(best.rate):'','win rate',noMin)+'</section>'+
+    '<section class="panel">'+cmdRow('Pior win rate',worst,worst?pct(worst.rate):'','win rate',noMin)+'</section></div>';
+  if(!shown.length) return kp+'<section class="panel full"><p class="empty">Nenhum comandante com os filtros atuais. Tente baixar o mínimo de partidas ou limpar os filtros.</p></section>';
+
+  var manaOf=function(c){var m=(D.info[c]||{}).mana; return (m==null||isNaN(m))?null:m;};
+  var val=function(o,k){ if(k==='name') return o.key; if(k==='mana'){var m=manaOf(o.key); return m==null?-1:m;} return o[k]; };
+  shown.sort(function(a,b){
+    var x=val(a,S.skey), y=val(b,S.skey);
+    var c=typeof x==='string'?x.localeCompare(y,'pt'):x-y;
+    if(c) return c*S.sdir;
+    return b.g-a.g||a.key.localeCompare(b.key,'pt');
+  });
+  var th=function(k,label,cls){
+    var on=S.skey===k;
+    return '<th class="'+(cls||'')+'" aria-sort="'+(on?(S.sdir>0?'ascending':'descending'):'none')+'"><button type="button" class="sortb" data-sort="'+k+'">'+label+(on?'<span aria-hidden="true">'+(S.sdir>0?'▲':'▼')+'</span>':'')+'</button></th>';
+  };
+  var bar=function(o){return '<span class="track"><i style="width:'+Math.round(o.rate*100)+'%"></i></span>';};
+  var rowsT=shown.map(function(o,i){
+    var inf=D.info[o.key]||{}, m=manaOf(o.key);
+    return '<tr><td class="dim n">'+(i+1)+'</td><td>'+esc(o.key)+'</td><td class="nw">'+pips(inf.colors)+'</td><td class="n">'+(m==null?'—':m)+'</td><td class="n">'+o.g+'</td><td class="n">'+o.w+'</td><td class="n">'+o.l+'</td><td><div class="rb">'+bar(o)+'<span class="v">'+pct(o.rate)+'</span></div></td><td class="dim">'+esc(pilotTxt(o.key))+'</td></tr>';
+  }).join('');
+  var rowsL=shown.map(function(o,i){
+    var inf=D.info[o.key]||{}, m=manaOf(o.key);
+    return gi('<span class="dim">'+(i+1)+'.</span> '+esc(o.key),pips(inf.colors)+'<span>'+o.g+' partidas · '+o.w+'V–'+o.l+'D'+(m==null?'':' · mana '+m)+'</span>','<div class="rb">'+bar(o)+'</div><div class="gi-opp">'+esc(pilotTxt(o.key))+'</div>','<div class="metric"><b>'+pct(o.rate)+'</b></div>');
+  }).join('');
+  var scope=S.cpl?('Partidas de '+esc(S.cpl)+' com cada comandante.'):'Conta toda partida em que o comandante estava na mesa, seja qual for o piloto.';
+  return kp+'<section class="panel full"><h2>Todos os comandantes</h2><p class="tag">'+shown.length+' de '+list.length+' comandantes (mínimo de '+S.minG+' partidas). '+scope+'</p>'+
+    '<div class="scroll desk"><table><thead><tr><th class="n">#</th>'+th('name','Comandante')+'<th>Cores</th>'+th('mana','Mana','n')+th('g','Partidas','n')+th('w','V','n')+th('l','D','n')+th('rate','Win rate')+'<th>Pilotos</th></tr></thead><tbody>'+rowsT+'</tbody></table></div>'+
+    '<div class="mob">'+rowsL+'</div></section>';
+}
+function refreshCmd(focusKey){
+  var r=$('#cres'); if(!r) return;
+  r.innerHTML=cmdResults(); bindSort();
+  if(focusKey){ var el=document.querySelector('[data-sort="'+focusKey+'"]'); if(el) el.focus(); }
+}
+function bindSort(){
+  document.querySelectorAll('[data-sort]').forEach(function(b){
+    b.onclick=function(){
+      var k=b.dataset.sort;
+      if(state.skey===k) state.sdir*=-1; else { state.skey=k; state.sdir=(k==='name')?1:-1; }
+      refreshCmd(k);
+    };
+  });
+}
+function renderCommanders(){
+  var S=state,D=S.data;
+  var tog=ORDER.split('').map(function(c){
+    return '<button type="button" id="ct-'+c+'" data-col="'+c+'" aria-pressed="'+(S.ccol.indexOf(c)>=0)+'" aria-label="'+NAMES[c]+'">'+pipSvg(c,false)+'</button>';
+  }).join('');
+  var sorts=[['rate','Win rate'],['g','Partidas'],['w','Vitórias'],['l','Derrotas'],['name','Nome']];
+  $('#view').innerHTML='<section class="panel full"><h2>Filtros</h2><div class="fbar">'+
+    '<label for="cq">Buscar comandante<input id="cq" type="search" value="'+esc(S.cq)+'" placeholder="Nome do comandante" autocomplete="off"></label>'+
+    '<label for="cpl">Jogador<select id="cpl"><option value="">Todos</option>'+D.players.map(function(p){return '<option value="'+esc(p)+'"'+(p===S.cpl?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></label>'+
+    '<label for="minG">Mínimo de partidas<select id="minG">'+[1,2,3,5,10].map(function(n){return '<option value="'+n+'"'+(n===S.minG?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label>'+
+    '<label class="mob" for="sortSel">Ordenar por<select id="sortSel">'+sorts.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===S.skey?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select></label></div>'+
+    '<div class="cfil"><span class="lbl">Cores do comandante</span><div class="ctog" role="group" aria-label="Filtrar por cor">'+tog+'</div><button class="btn" id="clr" type="button">Limpar filtros</button></div></section>'+
+    '<div id="cres">'+cmdResults()+'</div>';
+}
+
+/* ---------- página 2: comparativo ---------- */
+function renderCompare(){
+  var S=state,D=S.data,a=S.cmdA,b=S.cmdB;
+  var opts=function(sel){return D.cmdList.map(function(n){return '<option value="'+esc(n)+'"'+(n===sel?' selected':'')+'>'+esc(n)+'</option>'}).join('')};
+  var head='<section class="panel full"><h2>Comparar dois comandantes</h2><div class="pick">'+
+    '<div class="pcol">'+cardFig(a,'a')+'<label for="selA">Comandante A<select id="selA">'+opts(a)+'</select></label></div>'+
+    '<button class="btn" id="swap" type="button" aria-label="Trocar A e B">⇄ Trocar</button>'+
+    '<div class="pcol">'+cardFig(b,'b')+'<label for="selB">Comandante B<select id="selB">'+opts(b)+'</select></label></div></div>';
+  if(!a||!b||a===b){
+    $('#view').innerHTML=head+'<p class="empty">Escolha dois comandantes diferentes para comparar.</p></section>'; return;
+  }
+  var both=D.games.filter(function(g){return g.cmds[a]&&g.cmds[b]}).sort(gcmp);
+  var n=both.length;
+  var wA=both.filter(function(g){return g.winners.indexOf(a)>=0}).length;
+  var wB=both.filter(function(g){return g.winners.indexOf(b)>=0}).length;
+  var oth=n-both.filter(function(g){return g.winners.indexOf(a)>=0||g.winners.indexOf(b)>=0}).length;
+  var verdict;
+  if(!n) verdict='Esses dois comandantes ainda não estiveram na mesma mesa.';
+  else if(wA>wB) verdict=esc(a)+' leva a melhor: '+wA+' × '+wB;
+  else if(wB>wA) verdict=esc(b)+' leva a melhor: '+wB+' × '+wA;
+  else verdict='Empate: '+wA+' × '+wB;
+
+  var seg=function(cls,v,title){return v?'<div class="'+cls+'" style="flex:'+v+' 1 0" title="'+esc(title)+'">'+v+'</div>':''};
+  var sideCard=function(c,cls){
+    var inf=D.info[c]||{}, o=D.cg[c]||{g:0,w:0};
+    return '<div class="cmd">'+tile(c)+'<div><span class="lbl">Win rate geral</span><div class="name who '+cls+'">'+esc(c)+'</div><div class="sub2">'+pips(inf.colors)+'<span>'+o.g+' partidas · '+o.w+' vitórias</span></div></div><div class="metric"><b>'+(o.g?pct(o.w/o.g):'—')+'</b></div></div>';
+  };
+  var body='';
+  if(n){
+    var lines='', items='';
+    both.forEach(function(g){
+      var win=g.winners.indexOf(a)>=0?a:(g.winners.indexOf(b)>=0?b:g.winners[0]), cell, cls='o', letter='·';
+      var pilot=win&&g.pilots[win]?' <span class="dim">('+esc(g.pilots[win])+')</span>':'';
+      if(win===a){ cell='<span class="who a">'+esc(a)+'</span>'+pilot; cls='a'; letter='A'; }
+      else if(win===b){ cell='<span class="who b">'+esc(b)+'</span>'+pilot; cls='b'; letter='B'; }
+      else if(win) cell=esc(win)+pilot;
+      else cell='<span class="dim">Não registrado</span>';
+      var rest=Object.keys(g.cmds).filter(function(c){return c!==a&&c!==b}).join(' · ');
+      var dt=esc(fmtDate(g.date,g.dateRaw));
+      lines+='<tr><td class="dim n">'+gname(g)+'</td><td class="nw">'+dt+'</td><td>'+cell+'</td><td class="dim">'+esc(rest)+'</td></tr>';
+      items+=gi(cell,'<span>'+gname(g)+' · '+dt+'</span>',rest?'<div class="gi-opp">com '+esc(rest)+'</div>':'','<span class="ab '+cls+'" aria-hidden="true">'+letter+'</span>');
+    });
+    body='<div class="verdict">'+verdict+'</div>'+
+      '<p class="tag">'+n+(n===1?' partida':' partidas')+' com os dois na mesa. Vale a vitória de qualquer jogador com aquele comandante.</p>'+
+      '<div class="vs" role="img" aria-label="'+esc(a)+' '+wA+' vitórias, outros '+oth+', '+esc(b)+' '+wB+' vitórias">'+seg('sa',wA,a)+seg('so',oth,'Outros comandantes')+seg('sb',wB,b)+'</div>'+
+      '<div class="legend"><span><i style="background:var(--a)"></i>'+esc(a)+': '+wA+'</span><span><i style="background:var(--line)"></i>Outro comandante: '+oth+'</span><span><i style="background:var(--b)"></i>'+esc(b)+': '+wB+'</span></div>'+
+      '<div class="two">'+sideCard(a,'a')+sideCard(b,'b')+'</div>'+
+      '</section><section class="panel full"><h2>Partidas com os dois</h2>'+
+      '<div class="scroll desk"><table><thead><tr><th class="n">Jogo</th><th>Data</th><th>Vencedor</th><th>Resto da mesa</th></tr></thead><tbody>'+lines+'</tbody></table></div>'+
+      '<div class="mob">'+items+'</div></section>';
+  }else{
+    body='<div class="verdict">'+verdict+'</div><div class="two">'+sideCard(a,'a')+sideCard(b,'b')+'</div></section>';
+  }
+  $('#view').innerHTML=head+body;
+}
+
+/* ---------- navegação e eventos ---------- */
+function currentView(){ var h=location.hash.slice(1); return (h==='jogador'||h==='comandantes'||h==='comparativo')?h:'geral'; }
+function render(focusId){
+  var v=currentView();
+  ['geral','jogador','comandantes','comparativo'].forEach(function(t){ $('#tab-'+t).removeAttribute('aria-current'); });
+  $('#tab-'+v).setAttribute('aria-current','page');
+  if(!state.data){ $('#view').innerHTML='<p class="empty">Importe um CSV para começar.</p>'; return; }
+  if(v==='geral') renderOverview(); else if(v==='jogador') renderPlayer(); else if(v==='comandantes') renderCommanders(); else renderCompare();
+  bind();
+  if(focusId){ var el=document.getElementById(focusId); if(el) el.focus(); }
+}
+function bind(){
+  var pb=$('#pickBtn'); if(pb) pb.onclick=openPicker;
+  var ovr=$('#ovrow'), ovp=$('#ovPrev'), ovn=$('#ovNext');
+  if(ovr&&ovp) ovp.onclick=function(){ovr.scrollBy({left:-ovr.clientWidth*0.8,behavior:'smooth'});};
+  if(ovr&&ovn) ovn.onclick=function(){ovr.scrollBy({left:ovr.clientWidth*0.8,behavior:'smooth'});};
+  var cq=$('#cq'); if(cq) cq.oninput=function(){state.cq=cq.value;refreshCmd();};
+  var cpl=$('#cpl'); if(cpl) cpl.onchange=function(){state.cpl=cpl.value;render('cpl');};
+  var ss=$('#sortSel'); if(ss) ss.onchange=function(){state.skey=ss.value;state.sdir=ss.value==='name'?1:-1;refreshCmd();};
+  var clr=$('#clr'); if(clr) clr.onclick=function(){state.cq='';state.cpl='';state.ccol='';render('clr');};
+  document.querySelectorAll('[data-col]').forEach(function(b){
+    b.onclick=function(){
+      var c=b.dataset.col;
+      state.ccol=state.ccol.indexOf(c)>=0?state.ccol.replace(c,''):state.ccol+c;
+      render('ct-'+c);
+    };
+  });
+  bindSort();
+  document.querySelectorAll('.card img, .ov-art img').forEach(function(im){ im.onerror=function(){im.remove();}; });
+  var m=$('#minG'); if(m) m.onchange=function(){state.minG=+m.value;render('minG');};
+  var a=$('#selA'), b=$('#selB');
+  if(a) a.onchange=function(){state.cmdA=a.value;render('selA');};
+  if(b) b.onchange=function(){state.cmdB=b.value;render('selB');};
+  var sw=$('#swap'); if(sw) sw.onclick=function(){var t=state.cmdA;state.cmdA=state.cmdB;state.cmdB=t;render('swap');};
+}
+function openPicker(){
+  var D=state.data, m=$('#modal'), back=document.activeElement;
+  var list=function(q){
+    var qn=norm(q);
+    var ps=D.players.filter(function(p){return !qn||norm(p).indexOf(qn)>=0});
+    if(!ps.length) return '<li class="empty">Nenhum jogador encontrado.</li>';
+    return ps.map(function(p){
+      var g=D.pc[p], w=D.pw[p]||0;
+      return '<li><button type="button" class="prow" data-p="'+esc(p)+'" aria-current="'+(p===state.player)+'"><span class="pr-main"><b>'+esc(p)+'</b><small>'+g+' partidas · '+w+' vitórias</small></span><span class="pr-rate">'+pct(w/g)+'</span></button></li>';
+    }).join('');
+  };
+  m.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pTitle"><div class="sheet-h"><h2 id="pTitle">Escolher jogador</h2><button class="xbtn" id="pClose" type="button" aria-label="Fechar">✕</button></div><input class="search" id="pSearch" type="search" placeholder="Buscar jogador" autocomplete="off" aria-label="Buscar jogador"><ul class="plist" id="pList">'+list('')+'</ul></div>';
+  m.hidden=false;
+  var search=$('#pSearch'), ul=$('#pList');
+  var close=function(){
+    m.hidden=true; m.innerHTML='';
+    document.removeEventListener('keydown',onKey);
+    if(back&&back.focus) back.focus();
+  };
+  var choose=function(p){ state.player=p; close(); render('pickBtn'); };
+  var onKey=function(e){
+    if(e.key==='Escape'){ e.preventDefault(); close(); return; }
+    if(e.key==='Tab'){
+      var f=m.querySelectorAll('button,input'); if(!f.length) return;
+      var first=f[0], last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){ e.preventDefault(); last.focus(); }
+      else if(!e.shiftKey&&document.activeElement===last){ e.preventDefault(); first.focus(); }
+    }
+  };
+  document.addEventListener('keydown',onKey);
+  m.onclick=function(e){ if(e.target===m) close(); };
+  $('#pClose').onclick=close;
+  ul.onclick=function(e){ var b=e.target.closest&&e.target.closest('.prow'); if(b) choose(b.dataset.p); };
+  search.oninput=function(){ ul.innerHTML=list(search.value); };
+  search.onkeydown=function(e){ if(e.key==='Enter'){ var b=ul.querySelector('.prow'); if(b) choose(b.dataset.p); } };
+  search.focus();
+}
+function setMsg(t,err){ var m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
+function updateSrc(){
+  var D=state.data, nf=(state.season||state.fmt)?' (filtro ativo)':'';
+  var cnt=D.rows.length+' linhas, '+D.games.length+' partidas, '+D.players.length+' jogadores'+nf;
+  $('#srcLine').textContent=state.isSample
+    ? 'Cópia da sua planilha de exemplo: '+cnt+'. Importe o CSV da planilha atual para ver os números mais recentes.'
+    : (state.label==='planilha'?'Dados da planilha: ':'Dados importados de '+state.label+': ')+cnt+'.';
+}
+function renderGF(){
+  var D=state.data, el=$('#gf'); if(!el) return;
+  if(!D.seasons.length&&!D.formats.length){ el.innerHTML=''; return; }
+  var opt=function(list,sel,all){return '<option value="">'+all+'</option>'+list.map(function(v){return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v)+'</option>'}).join('')};
+  el.innerHTML=(D.seasons.length?'<label for="fSeason">Temporada<select id="fSeason">'+opt(D.seasons,state.season,'Todas')+'</select></label>':'')+
+    (D.formats.length?'<label for="fFmt">Formato<select id="fFmt">'+opt(D.formats,state.fmt,'Todos')+'</select></label>':'');
+  var a=$('#fSeason'), b=$('#fFmt');
+  if(a) a.onchange=function(){state.season=a.value;applyFilters(false,'fSeason');};
+  if(b) b.onchange=function(){state.fmt=b.value;applyFilters(false,'fFmt');};
+}
+function applyFilters(reset,focusId){
+  var P=state.raw;
+  var rows=P.rows.filter(function(r){return (!state.season||r.season===state.season)&&(!state.fmt||r.fmt===state.fmt);});
+  if(!rows.length){ state.season=''; state.fmt=''; rows=P.rows; setMsg('Nenhuma partida com esse filtro. Voltei para todas.',true); }
+  var D=derive(rows); D.seasons=P.seasons; D.formats=P.formats;
+  state.data=D;
+  if(reset||D.players.indexOf(state.player)<0) state.player=D.players[0];
+  if(reset||D.cmdList.indexOf(state.cmdA)<0) state.cmdA=D.defA;
+  if(reset||D.cmdList.indexOf(state.cmdB)<0) state.cmdB=D.defB;
+  if(state.cpl&&D.players.indexOf(state.cpl)<0) state.cpl='';
+  renderGF(); updateSrc(); render(focusId);
+}
+function load(table,label,isSample){
+  var P=parseRows(table);
+  state.raw=P; state.label=label; state.isSample=isSample;
+  state.season=''; state.fmt=''; state.cq=''; state.cpl=''; state.ccol='';
+  applyFilters(true);
+}
+function fetchSheet(){
+  setMsg('Carregando dados da planilha…');
+  var u=CONFIG.SHEET_CSV_URL+(CONFIG.SHEET_CSV_URL.indexOf('?')>=0?'&':'?')+'_='+Date.now();
+  return fetch(u,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.text(); })
+    .then(function(text){
+      load(parseCSV(text),'planilha',false);
+      var d=new Date(); setMsg('Atualizado às '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+'.');
+    })
+    .catch(function(e){
+      if(!state.data) load(sampleTable,'exemplo',true);
+      setMsg('Não consegui ler a planilha ('+(e&&e.message?e.message:'erro')+'). Mostrando a cópia de exemplo. Confira se a aba BASE está publicada na web em formato CSV.',true);
+    });
+}
+function importFile(file){
+  file.arrayBuffer().then(function(buf){
+    var text;
+    try{ text=new TextDecoder('utf-8',{fatal:true}).decode(buf); }
+    catch(e){ text=new TextDecoder('windows-1252').decode(buf); }
+    try{ load(parseCSV(text),file.name,false); setMsg('Arquivo carregado.'); }
+    catch(e){ setMsg(e.message,true); }
+  }).catch(function(){ setMsg('Não consegui ler o arquivo.',true); });
+}
+$('#importBtn').onclick=function(){ $('#csvFile').click(); };
+$('#csvFile').onchange=function(e){ var f=e.target.files[0]; if(f) importFile(f); e.target.value=''; };
+$('#resetBtn').onclick=function(){ load(sampleTable,'exemplo',true); setMsg('Dados de exemplo restaurados.'); };
+window.addEventListener('hashchange',function(){render();});
+
+var lg=$('#logo'); if(lg){ lg.onload=function(){lg.hidden=false;}; lg.src='logo.png'; }
+sampleTable=parseCSV($('#sample').textContent.trim());
+if(CONFIG.SHEET_CSV_URL){
+  $('#importBtn').hidden=true; $('#resetBtn').hidden=true; $('#dataPanel details').hidden=true;
+  $('#refreshBtn').hidden=false; $('#refreshBtn').onclick=fetchSheet;
+  $('#view').innerHTML='<p class="empty">Carregando dados da planilha…</p>';
+  fetchSheet();
+}else{
+  load(sampleTable,'exemplo',true);
+}
+})();
+</script>
+
+</body>
+</html>
