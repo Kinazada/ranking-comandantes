@@ -36,7 +36,7 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{ou
 .tl-s{display:none}
 .main{min-width:0;max-width:1360px;padding-block:24px 48px;padding-left:24px;padding-right:max(16px,env(safe-area-inset-right,0px))}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:20px}
-.gf{display:flex;gap:10px}
+.gf{display:flex;flex-wrap:wrap;gap:10px}
 .gf label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .gf select{min-width:150px;padding:9px 10px;font-size:14px;letter-spacing:0;text-transform:none}
 h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;letter-spacing:.04em;line-height:1.1;text-transform:uppercase;text-wrap:balance}
@@ -49,7 +49,7 @@ h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;let
 .ovnav{display:none;gap:6px}
 .ovrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .ov{flex:1 0 230px;min-width:0;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
-.ov-art{position:relative;height:160px;background:var(--g)}
+.ov-art{position:relative;height:184px;background:var(--g)}
 .ov-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .ov-art::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.12) 30%,rgba(0,0,0,.88));pointer-events:none}
 .ov-stripe{position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:linear-gradient(180deg,var(--c1),var(--c2))}
@@ -62,7 +62,19 @@ h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;let
 .ov-stats small{display:flex;align-items:flex-end;justify-content:center;min-height:2.5em;line-height:1.25;color:var(--muted);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase}
 .ov-stats b{display:block;font:700 26px/1.15 var(--font-display);font-variant-numeric:tabular-nums}
 .ov-stats .r{color:var(--c1)}
+.ov-info{display:grid;gap:8px;padding:2px 14px 12px}
+.ov-row{display:flex;align-items:center;gap:10px;font-size:13px}
+.ov-row svg{width:20px;height:20px;flex:none;color:var(--c1)}
+.ov-row.off{color:var(--muted)}
+.ov-row.off svg{color:var(--muted)}
 .ov-foot{margin-top:auto;border-top:1px solid var(--line);padding:9px 12px;color:var(--muted);font-size:12px;overflow-wrap:anywhere;min-height:2.6em}
+.ov-foot .lbl{margin-bottom:2px}
+.ov-foot div{color:var(--ink);line-height:1.45}
+.ov-foot .ov-also{color:var(--muted);margin-bottom:6px}
+.ov-badge svg{width:12px;height:12px;vertical-align:-2px;margin-right:5px}
+.ov-stats b.sm{font-size:15px;line-height:2}
+.duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.duo .ov{flex:none}
 .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .facts div{border-left:2px solid var(--line);padding-left:12px;min-width:0}
 .facts small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
@@ -160,6 +172,7 @@ select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid 
 .pipsbox{width:54px;display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;min-height:46px}
 .pip{width:18px;height:18px;flex:none;display:inline-block;vertical-align:middle}
 .pip.big{width:24px;height:24px}
+.pip img{display:block;width:100%;height:100%}
 
 /* ---------- tabelas (PC) e listas (celular) ---------- */
 .scroll{overflow-x:auto}
@@ -234,7 +247,7 @@ details ul{margin:8px 0 0;padding-left:18px}
   .main{padding:16px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px))}
   .top{margin-bottom:12px}
   .gf{width:100%}
-  .gf label{flex:1;min-width:0}
+  .gf label{flex:1 1 30%;min-width:0}
   .gf select{min-width:0;width:100%}
   h1{font-size:22px}
   .sub{font-size:12px}
@@ -247,6 +260,7 @@ details ul{margin:8px 0 0;padding-left:18px}
   .fbar label.mob{display:flex}
   .kpis{gap:12px;margin-bottom:12px}
   .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .duo{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
   .ov{flex-basis:78%}
 
   .grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-bottom:12px}
@@ -307,7 +321,7 @@ details ul{margin:8px 0 0;padding-left:18px}
         <li>Use a aba BASE publicada como CSV, ou salve a aba como CSV no Excel.</li>
         <li>Colunas lidas: PILOTO, COMANDANTE, CUSTO DE MANA, CORES (nomes como Golgari, Mono White ou Five Color), DATA DO JOGO, Nº DO JOGO, FORMATO, TEMPORADA, VITORIA (1 ou 0), DERROTA e OPONENTE 1 a 4.</li>
         <li>Cada linha é um piloto numa partida. Linhas com o mesmo número de jogo formam a mesma mesa.</li>
-        <li>Colunas extras (liga, como venceu, primeiro a jogar) são ignoradas por enquanto.</li>
+        <li>Também usadas: LIGA, COMO VENCEU e PRIMEIRO A JOGAR?. Os nomes das colunas é que contam, não a letra.</li>
       </ul>
     </details>
   </section>
@@ -927,9 +941,23 @@ var GL={
   G:{bg:'#2F8D58',fg:'#EAF8EF',svg:'<path d="M12 3.6l4.8 6.2h-2.4l3.2 4.4h-4.6V19h-2v-4.8H6.4l3.2-4.4H7.2z" fill="FG"/>'},
   C:{bg:'#B3B6BC',fg:'#3C4048',svg:'<path d="M12 4.2l4.6 7.8-4.6 7.8-4.6-7.8z" fill="FG"/>'}
 };
+/* ícones de mana: usa arquivos em icons/ (W.svg U.svg B.svg R.svg G.svg C.svg, ou .png) se existirem;
+   senão tenta os símbolos do Scryfall; senão usa o desenho simplificado abaixo */
+var ICON={mode:'none',base:'',ext:''};
+function probeIcons(){
+  var tries=[{base:'icons/',ext:'.svg',mode:'local'},{base:'icons/',ext:'.png',mode:'local'},{base:'https://svgs.scryfall.io/card-symbols/',ext:'.svg',mode:'scryfall'}];
+  (function next(i){
+    if(i>=tries.length) return;
+    var t=tries[i], im=new Image();
+    im.onload=function(){ ICON={mode:t.mode,base:t.base,ext:t.ext}; if(state.data) render(); };
+    im.onerror=function(){ next(i+1); };
+    im.src=t.base+'W'+t.ext;
+  })(0);
+}
 function pipSvg(c,big){
-  var g=GL[c];
-  return '<svg class="pip'+(big?' big':'')+'" viewBox="0 0 24 24" role="img" aria-label="'+NAMES[c]+'"><title>'+NAMES[c]+'</title><circle cx="12" cy="12" r="11.4" fill="'+g.bg+'" stroke="rgba(0,0,0,.35)" stroke-width="1"/>'+g.svg.replace(/FG/g,g.fg).replace(/BG/g,g.bg)+'</svg>';
+  var g=GL[c], cls='pip'+(big?' big':'');
+  if(ICON.mode!=='none') return '<span class="'+cls+'" role="img" aria-label="'+NAMES[c]+'" title="'+NAMES[c]+'"><img alt="" src="'+ICON.base+c+ICON.ext+'"></span>';
+  return '<svg class="'+cls+'" viewBox="0 0 24 24" role="img" aria-label="'+NAMES[c]+'"><title>'+NAMES[c]+'</title><circle cx="12" cy="12" r="11.4" fill="'+g.bg+'" stroke="rgba(0,0,0,.35)" stroke-width="1"/>'+g.svg.replace(/FG/g,g.fg).replace(/BG/g,g.bg)+'</svg>';
 }
 var pips=function(key,big){
   if(!key) return '<span class="dim">sem cor</span>';
@@ -991,7 +1019,7 @@ function fmtDate(d,raw){
 function parseWin(v){ return /^(v|vit|ganhou|venceu|win|w$|1$|sim)/.test(norm(v)); }
 
 /* ---------- nomes: a planilha vem em CAIXA ALTA, aqui vira Nome Próprio ---------- */
-var SMALL={of:1,the:1,and:1,in:1,to:1,a:1,an:1,for:1,from:1,on:1,at:1,by:1,or:1,with:1};
+var SMALL={of:1,the:1,and:1,in:1,to:1,a:1,an:1,for:1,from:1,on:1,at:1,by:1,or:1,with:1,de:1,do:1,da:1,dos:1,das:1,e:1,em:1,para:1,com:1};
 var KEEP={ceo:'CEO',ii:'II',iii:'III',iv:'IV',vi:'VI',vii:'VII',viii:'VIII',ix:'IX',xi:'XI',xii:'XII'};
 function nice(s,short){
   s=String(s==null?'':s).replace(/\s+/g,' ').trim();
@@ -1023,6 +1051,9 @@ function parseRows(table){
   var iRes=iWin>=0?-1:find(function(h){return h.indexOf('resultado')>=0||h.indexOf('ganhou')>=0||(h.indexOf('venceu')>=0&&h.indexOf('como')<0)});
   var iSea=find(function(h){return h.indexOf('temporada')>=0||h.indexOf('season')>=0});
   var iFmt=find(function(h){return h==='formato'});
+  var iLg=find(function(h){return h==='liga'});
+  var iHow=find(function(h){return h==='como venceu'});
+  var iFirst=find(function(h){return h.indexOf('primeiro')>=0});
   var opp=[]; H.forEach(function(h,i){ if(h.indexOf('advers')>=0||h.indexOf('oponent')>=0||/^adv( |\d|$)/.test(h)) opp.push(i); });
   var miss=[]; if(iPl<0)miss.push('PILOTO'); if(iCmd<0)miss.push('COMANDANTE'); if(iWin<0&&iRes<0)miss.push('VITORIA');
   if(miss.length) throw new Error('Não encontrei estas colunas: '+miss.join(', ')+'.');
@@ -1031,7 +1062,7 @@ function parseRows(table){
   var cn=function(v){var k=norm(v); if(!k) return ''; if(!cmap[k]) cmap[k]=nice(v); return cmap[k];};
   var pn=function(v){var k=norm(v); if(!k) return ''; if(!pmap[k]) pmap[k]=nice(v,true); return pmap[k];};
   var truthy=function(v){var s=norm(v); return s==='1'||s==='true'||s==='sim'||s==='x'||s==='v'||parseFloat(s)>0;};
-  var rows=[], seas={}, fmts={}, dmy=0, mdy=0;
+  var rows=[], seas={}, fmts={}, lgs={}, dmy=0, mdy=0;
   table.slice(1).forEach(function(r,idx){
     var player=pn(r[iPl]), cmd=cn(r[iCmd]);
     if(!player||!cmd) return;
@@ -1044,13 +1075,17 @@ function parseRows(table){
     var mana=iMana>=0?parseInt(r[iMana],10):NaN;
     var season=iSea>=0?nice(r[iSea]):'', fmt=iFmt>=0?nice(r[iFmt]):'';
     if(season) seas[season]=1; if(fmt) fmts[fmt]=1;
+    var league=iLg>=0?nice(r[iLg]):''; if(league) lgs[league]=1;
+    var how=iHow>=0?nice(r[iHow]):''; if(norm(how).indexOf('registrado')>=0) how='';
+    var fv=iFirst>=0?norm(r[iFirst]):'', first='';
+    if(fv&&fv.indexOf('registrado')<0){ if(/^(sim|s|1|true|x|primeiro)/.test(fv)) first='yes'; else if(/^(nao|n|0|false)/.test(fv)) first='no'; }
     rows.push({game:num,dateRaw:raw,date:null,player:player,cmd:cmd,colors:colors,cname:iCol>=0?nice(r[iCol]):'',mana:mana,win:win,
-      opps:opp.map(function(i){return cn(r[i])}).filter(Boolean),season:season,fmt:fmt});
+      opps:opp.map(function(i){return cn(r[i])}).filter(Boolean),season:season,fmt:fmt,league:league,how:how,first:first});
   });
   if(!rows.length) throw new Error('Nenhuma linha válida encontrada.');
   var useMdy=mdy>0&&dmy===0;
   rows.forEach(function(r){ r.date=parseDate(r.dateRaw,useMdy); });
-  return {rows:rows,seasons:Object.keys(seas).sort(),formats:Object.keys(fmts).sort()};
+  return {rows:rows,seasons:Object.keys(seas).sort(),formats:Object.keys(fmts).sort(),leagues:Object.keys(lgs).sort()};
 }
 
 /* mesmo número de jogo com mais de uma mesa (ex.: duas mesas de 4 ao mesmo tempo) vira partidas separadas */
@@ -1080,11 +1115,12 @@ function derive(rows){
   order.forEach(function(num){
     var groups=splitPods(byNum[num]);
     groups.forEach(function(grp,idx){
-      var p={num:num,tag:groups.length>1?String.fromCharCode(65+idx):'',date:grp[0].date,dateRaw:grp[0].dateRaw,season:grp[0].season,fmt:grp[0].fmt,cmds:{},winners:[],pilots:{}};
+      var p={num:num,tag:groups.length>1?String.fromCharCode(65+idx):'',date:grp[0].date,dateRaw:grp[0].dateRaw,season:grp[0].season,fmt:grp[0].fmt,league:grp[0].league,cmds:{},winners:[],pilots:{},how:{},first:{}};
       grp.forEach(function(r){
         p.cmds[r.cmd]=1; r.opps.forEach(function(o){p.cmds[o]=1});
         if(r.win&&p.winners.indexOf(r.cmd)<0) p.winners.push(r.cmd);
         if(!p.pilots[r.cmd]) p.pilots[r.cmd]=r.player;
+        p.how[r.cmd]=r.how; p.first[r.cmd]=r.first;
       });
       pods.push(p);
     });
@@ -1113,7 +1149,7 @@ function agg(list,keyFn){
 function pick(arr,cmp){ if(!arr.length) return null; return arr.reduce(function(b,o){return cmp(o,b)>0?o:b}); }
 
 /* ---------- estado e componentes ---------- */
-var state={data:null,raw:null,isSample:false,season:'',fmt:'',player:'',minG:3,cmdA:'',cmdB:'',label:'',cq:'',cpl:'',ccol:'',skey:'rate',sdir:-1};
+var state={data:null,raw:null,isSample:false,season:'',fmt:'',league:'',player:'',minG:3,cmdA:'',cmdB:'',label:'',cq:'',cpl:'',ccol:'',skey:'rate',sdir:-1};
 var sampleTable=null;
 
 function tile(name){
@@ -1224,11 +1260,26 @@ function artImg(name){
   var url='https://api.scryfall.com/cards/named?format=image&version=art_crop&fuzzy='+encodeURIComponent(name.split(' + ')[0]);
   return '<img src="'+url+'" alt="" loading="lazy">';
 }
+var HOW={'dano de combate':'combat','dano de comandante':'cmdr','concedido':'conc','dano indireto':'ind','mill':'mill','combo':'combo','condicao alternativa':'alt'};
+var HOWI={
+  combat:'<polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/>',
+  cmdr:'<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+  conc:'<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  ind:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  mill:'<rect x="6" y="3" width="12" height="16" rx="2"/><path d="M9 22h9a2 2 0 0 0 2-2V8"/>',
+  combo:'<path d="M10 14a4 4 0 0 1 0-5.7l2.5-2.5a4 4 0 0 1 5.7 5.7l-1.2 1.2M14 10a4 4 0 0 1 0 5.7l-2.5 2.5a4 4 0 0 1-5.7-5.7l1.2-1.2"/>',
+  alt:'<path d="M12 3l2.7 5.5 6 .9-4.4 4.2 1 6-5.3-2.8-5.3 2.8 1-6L3.3 9.4l6-.9z"/>',
+  unk:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>',
+  first:'<circle cx="12" cy="12" r="9"/><path d="M10 9.5l2-1.5V16"/>',
+  notfirst:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'
+};
+function svgI(p){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; }
 function ovCard(g){
   var D=state.data, w=g.winners[0];
   var meta='Jogo '+gname(g)+' · '+fmtDate(g.date,g.dateRaw);
-  var rest=Object.keys(g.cmds).filter(function(c){return g.winners.indexOf(c)<0}).join(' · ');
-  var foot='<div class="ov-foot">'+(g.winners.length>1?'Também venceram: '+esc(g.winners.slice(1).join(' · '))+'. ':'')+(rest?'Mesa: '+esc(rest):'')+'</div>';
+  var rest=Object.keys(g.cmds).filter(function(c){return g.winners.indexOf(c)<0});
+  var foot='<div class="ov-foot">'+(g.winners.length>1?'<div class="ov-also">Também venceram: '+esc(g.winners.slice(1).join(', '))+'</div>':'')+
+    '<span class="lbl">Mesa</span>'+rest.map(function(c){return '<div>'+esc(c)+'</div>'}).join('')+'</div>';
   if(!w){
     return '<article class="ov" style="--c1:#A6ACB6;--c2:#A6ACB6;--g:linear-gradient(150deg,#2A3140,#161B26)"><div class="ov-art"><span class="ov-stripe"></span><span class="ov-badge">'+esc(meta)+'</span><div class="ov-title"><b>Sem vencedor</b><small>Resultado não registrado</small></div></div><div class="ov-stats"><div><small>Vitórias</small><b>—</b></div><div><small>Taxa de vitórias</small><b class="r">—</b></div><div><small>Partidas</small><b>—</b></div></div>'+foot+'</article>';
   }
@@ -1237,10 +1288,63 @@ function ovCard(g){
   if(cols.length===1) cols.push(cols[0]);
   var c1=ACC[k.charAt(0)]||ACC.C, c2=ACC[k.charAt(k.length>1?1:0)]||c1;
   var pilot=g.pilots[w]||'';
+  var how=g.how[w]||'', first=g.first[w]||'';
+  var howRow=how
+    ? '<div class="ov-row">'+svgI(HOWI[HOW[norm(how)]]||HOWI.alt)+'<span>'+esc(how)+'</span></div>'
+    : '<div class="ov-row off">'+svgI(HOWI.unk)+'<span>Forma de vitória não registrada</span></div>';
+  var firstRow=first==='yes'
+    ? '<div class="ov-row">'+svgI(HOWI.first)+'<span>Foi o primeiro a jogar</span></div>'
+    : first==='no'
+      ? '<div class="ov-row off">'+svgI(HOWI.notfirst)+'<span>Não foi o primeiro a jogar</span></div>'
+      : '<div class="ov-row off">'+svgI(HOWI.unk)+'<span>Ordem de jogo não registrada</span></div>';
   return '<article class="ov" style="--c1:'+c1+';--c2:'+c2+';--g:linear-gradient(150deg,'+cols.join(',')+')">'+
     '<div class="ov-art"><span class="ov-stripe"></span><span class="ov-badge">'+esc(meta)+'</span><span class="ov-pips">'+pips(inf.colors)+'</span>'+artImg(w)+
     '<div class="ov-title"><b>'+esc(w)+'</b><small>'+(pilot?esc(pilot)+' · ':'')+'venceu a partida</small></div></div>'+
-    '<div class="ov-stats"><div><small>Vitórias</small><b>'+o.w+'</b></div><div><small>Taxa de vitórias</small><b class="r">'+(o.g?pct1(o.w/o.g):'—')+'</b></div><div><small>Partidas</small><b>'+o.g+'</b></div></div>'+foot+'</article>';
+    '<div class="ov-stats"><div><small>Vitórias</small><b>'+o.w+'</b></div><div><small>Taxa de vitórias</small><b class="r">'+(o.g?pct1(o.w/o.g):'—')+'</b></div><div><small>Partidas</small><b>'+o.g+'</b></div></div>'+
+    '<div class="ov-info">'+howRow+firstRow+'</div>'+foot+'</article>';
+}
+function pilotsOf(c){
+  var o={}; state.data.rows.forEach(function(r){ if(r.cmd===c) o[r.player]=(o[r.player]||0)+1; });
+  return Object.keys(o).sort(function(a,b){return o[b]-o[a]}).slice(0,3).map(function(p){return p+' ('+o[p]+')'}).join(', ');
+}
+/* Invicto: maior sequência atual de vitórias, contada de trás para frente até a última derrota */
+function invicto(){
+  var D=state.data, by={}, best=null;
+  D.rows.forEach(function(r,i){ (by[r.cmd]||(by[r.cmd]=[])).push({r:r,i:i}); });
+  Object.keys(by).forEach(function(c){
+    var L=by[c].sort(function(a,b){return a.r.game-b.r.game||a.i-b.i;});
+    var n=0,start=null,lastLoss=null;
+    L.forEach(function(x){
+      if(x.r.win){ if(n===0) start=x.r; n++; } else { n=0; start=null; lastLoss=x.r; }
+    });
+    var o={key:c,n:n,start:start,lastLoss:lastLoss,w:D.cg[c].w};
+    if(!best||o.n>best.n||(o.n===best.n&&o.w>best.w)) best=o;
+  });
+  return best;
+}
+function hlCard(badge,icon,name,stats){
+  var inf=state.data.info[name]||{}, k=inf.colors||'C';
+  var cols=k.split('').map(function(c){return GRAD[c]});
+  if(cols.length===1) cols.push(cols[0]);
+  var c1=ACC[k.charAt(0)]||ACC.C, c2=ACC[k.charAt(k.length>1?1:0)]||c1;
+  return '<article class="ov" style="--c1:'+c1+';--c2:'+c2+';--g:linear-gradient(150deg,'+cols.join(',')+')">'+
+    '<div class="ov-art"><span class="ov-stripe"></span><span class="ov-badge">'+svgI(icon)+badge+'</span><span class="ov-pips">'+pips(inf.colors)+'</span>'+artImg(name)+
+    '<div class="ov-title"><b>'+esc(name)+'</b><small>'+esc(pilotsOf(name))+'</small></div></div>'+
+    '<div class="ov-stats">'+stats.map(function(s){return '<div><small>'+s[0]+'</small><b class="'+(s[2]||'')+'">'+s[1]+'</b></div>'}).join('')+'</div></article>';
+}
+function hlSection(){
+  var D=state.data;
+  var king=Object.keys(D.cg).map(function(k){return {key:k,g:D.cg[k].g,w:D.cg[k].w}})
+    .sort(function(a,b){return b.w-a.w||(b.w/b.g)-(a.w/a.g)||b.g-a.g})[0];
+  var inv=invicto();
+  var empty=function(t,m){return '<section class="panel"><h2>'+t+'</h2><p class="empty">'+m+'</p></section>';};
+  var kc=king&&king.w>0
+    ? hlCard('King of the Hill',HOWI.cmdr,king.key,[['Vitórias',king.w],['Taxa de vitórias',pct1(king.w/king.g),'r'],['Partidas',king.g]])
+    : empty('King of the Hill','Nenhuma vitória neste filtro.');
+  var ic=inv&&inv.n>0
+    ? hlCard('Invicto','<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',inv.key,[['Vitórias seguidas',inv.n,'r'],['Invicto desde',esc(fmtDate(inv.start.date,inv.start.dateRaw)),'sm'],['Última derrota',inv.lastLoss?esc(fmtDate(inv.lastLoss.date,inv.lastLoss.dateRaw)):'Nunca perdeu','sm']])
+    : empty('Invicto','Nenhum comandante com vitórias seguidas neste filtro.');
+  return '<div class="duo">'+kc+ic+'</div>';
 }
 function renderOverview(){
   var D=state.data;
@@ -1253,7 +1357,7 @@ function renderOverview(){
     '<div><small>Partidas registradas</small><b>'+D.games.length+'</b></div>'+
     '<div><small>Jogadores</small><b>'+D.players.length+'</b></div>'+
     '<div><small>Comandantes</small><b>'+D.cmdList.length+'</b></div>'+
-    '<div><small>Período</small><b class="sm">'+esc(period)+'</b></div></div></section>';
+    '<div><small>Período</small><b class="sm">'+esc(period)+'</b></div></div></section>'+hlSection();
 }
 
 /* ---------- página: comandantes (ranking geral) ---------- */
@@ -1475,7 +1579,7 @@ function openPicker(){
 }
 function setMsg(t,err){ var m=$('#msg'); m.textContent=t||''; m.className=err?'err':''; }
 function updateSrc(){
-  var D=state.data, nf=(state.season||state.fmt)?' (filtro ativo)':'';
+  var D=state.data, nf=(state.season||state.fmt||state.league)?' (filtro ativo)':'';
   var cnt=D.rows.length+' linhas, '+D.games.length+' partidas, '+D.players.length+' jogadores'+nf;
   $('#srcLine').textContent=state.isSample
     ? 'Cópia da sua planilha de exemplo: '+cnt+'. Importe o CSV da planilha atual para ver os números mais recentes.'
@@ -1483,19 +1587,21 @@ function updateSrc(){
 }
 function renderGF(){
   var D=state.data, el=$('#gf'); if(!el) return;
-  if(!D.seasons.length&&!D.formats.length){ el.innerHTML=''; return; }
+  if(!D.seasons.length&&!D.formats.length&&!D.leagues.length){ el.innerHTML=''; return; }
   var opt=function(list,sel,all){return '<option value="">'+all+'</option>'+list.map(function(v){return '<option value="'+esc(v)+'"'+(v===sel?' selected':'')+'>'+esc(v)+'</option>'}).join('')};
   el.innerHTML=(D.seasons.length?'<label for="fSeason">Temporada<select id="fSeason">'+opt(D.seasons,state.season,'Todas')+'</select></label>':'')+
-    (D.formats.length?'<label for="fFmt">Formato<select id="fFmt">'+opt(D.formats,state.fmt,'Todos')+'</select></label>':'');
+    (D.formats.length?'<label for="fFmt">Formato<select id="fFmt">'+opt(D.formats,state.fmt,'Todos')+'</select></label>':'')+
+    (D.leagues.length?'<label for="fLeague">Liga<select id="fLeague">'+opt(D.leagues,state.league,'Todas')+'</select></label>':'');
   var a=$('#fSeason'), b=$('#fFmt');
   if(a) a.onchange=function(){state.season=a.value;applyFilters(false,'fSeason');};
   if(b) b.onchange=function(){state.fmt=b.value;applyFilters(false,'fFmt');};
+  var c=$('#fLeague'); if(c) c.onchange=function(){state.league=c.value;applyFilters(false,'fLeague');};
 }
 function applyFilters(reset,focusId){
   var P=state.raw;
-  var rows=P.rows.filter(function(r){return (!state.season||r.season===state.season)&&(!state.fmt||r.fmt===state.fmt);});
-  if(!rows.length){ state.season=''; state.fmt=''; rows=P.rows; setMsg('Nenhuma partida com esse filtro. Voltei para todas.',true); }
-  var D=derive(rows); D.seasons=P.seasons; D.formats=P.formats;
+  var rows=P.rows.filter(function(r){return (!state.season||r.season===state.season)&&(!state.fmt||r.fmt===state.fmt)&&(!state.league||r.league===state.league);});
+  if(!rows.length){ state.season=''; state.fmt=''; state.league=''; rows=P.rows; setMsg('Nenhuma partida com esse filtro. Voltei para todas.',true); }
+  var D=derive(rows); D.seasons=P.seasons; D.formats=P.formats; D.leagues=P.leagues;
   state.data=D;
   if(reset||D.players.indexOf(state.player)<0) state.player=D.players[0];
   if(reset||D.cmdList.indexOf(state.cmdA)<0) state.cmdA=D.defA;
@@ -1506,7 +1612,7 @@ function applyFilters(reset,focusId){
 function load(table,label,isSample){
   var P=parseRows(table);
   state.raw=P; state.label=label; state.isSample=isSample;
-  state.season=''; state.fmt=''; state.cq=''; state.cpl=''; state.ccol='';
+  state.season=''; state.fmt=''; state.league=''; state.cq=''; state.cpl=''; state.ccol='';
   applyFilters(true);
 }
 function fetchSheet(){
@@ -1537,6 +1643,7 @@ $('#resetBtn').onclick=function(){ load(sampleTable,'exemplo',true); setMsg('Dad
 window.addEventListener('hashchange',function(){render();});
 
 var lg=$('#logo'); if(lg){ lg.onload=function(){lg.hidden=false;}; lg.src='logo.png'; }
+probeIcons();
 sampleTable=parseCSV($('#sample').textContent.trim());
 if(CONFIG.SHEET_CSV_URL){
   $('#importBtn').hidden=true; $('#resetBtn').hidden=true; $('#dataPanel details').hidden=true;
