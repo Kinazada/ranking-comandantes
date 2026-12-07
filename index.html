@@ -50,7 +50,7 @@ h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;let
 .ovrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}
 .ov{flex:1 0 230px;min-width:0;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex;flex-direction:column}
 .ov-art{position:relative;height:184px;background:var(--g)}
-.ov-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.ov-art>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
 .ov-art::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,.12) 30%,rgba(0,0,0,.88));pointer-events:none}
 .ov-stripe{position:absolute;left:0;top:0;bottom:0;width:4px;z-index:2;background:linear-gradient(180deg,var(--c1),var(--c2))}
 .ov-badge{position:absolute;top:10px;left:14px;z-index:2;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.62);color:#EDE8DC}
@@ -115,6 +115,7 @@ h1{font-family:var(--font-display);font-size:clamp(24px,3.4vw,34px);margin:0;let
 .fbar select{width:100%;padding:9px 10px}
 .cfil{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin-top:14px}
 .ctog{display:flex;gap:6px;flex-wrap:wrap}
+.hint{color:var(--muted);font-size:12px}
 .ctog button{width:38px;height:38px;border-radius:50%;border:2px solid transparent;background:transparent;padding:2px;cursor:pointer;opacity:.4}
 .ctog button:hover{opacity:.75}
 .ctog button[aria-pressed="true"]{opacity:1;border-color:var(--accent)}
@@ -131,7 +132,7 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--ink)}
 .cfb{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.55))}
 .cfb .cn{font:700 15px/1.25 var(--font-display)}
 .cfb .cp{display:flex;gap:3px;flex-wrap:wrap}
-.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
+.card>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:8px}
 .field{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--muted);font-size:12px;margin-top:12px}
 select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;max-width:100%}
 @media (min-width:900px){
@@ -1373,7 +1374,7 @@ function cmdBase(){
   return list.filter(function(o){
     var col=(D.info[o.key]||{}).colors||'';
     if(qn&&norm(o.key).indexOf(qn)<0) return false;
-    for(var i=0;i<S.ccol.length;i++){ if(col.indexOf(S.ccol.charAt(i))<0) return false; }
+    if(S.ccol&&canon(S.ccol)!==col) return false;
     return true;
   });
 }
@@ -1445,7 +1446,7 @@ function renderCommanders(){
     '<label for="cpl">Jogador<select id="cpl"><option value="">Todos</option>'+D.players.map(function(p){return '<option value="'+esc(p)+'"'+(p===S.cpl?' selected':'')+'>'+esc(p)+'</option>'}).join('')+'</select></label>'+
     '<label for="minG">Mínimo de partidas<select id="minG">'+[1,2,3,5,10].map(function(n){return '<option value="'+n+'"'+(n===S.minG?' selected':'')+'>'+n+'</option>'}).join('')+'</select></label>'+
     '<label class="mob" for="sortSel">Ordenar por<select id="sortSel">'+sorts.map(function(s){return '<option value="'+s[0]+'"'+(s[0]===S.skey?' selected':'')+'>'+s[1]+'</option>'}).join('')+'</select></label></div>'+
-    '<div class="cfil"><span class="lbl">Cores do comandante</span><div class="ctog" role="group" aria-label="Filtrar por cor">'+tog+'</div><button class="btn" id="clr" type="button">Limpar filtros</button></div></section>'+
+    '<div class="cfil"><span class="lbl">Cores do comandante</span><div class="ctog" role="group" aria-label="Filtrar por cor">'+tog+'</div><button class="btn" id="clr" type="button">Limpar filtros</button><span class="hint">Mostra só quem tem exatamente as cores marcadas.</span></div></section>'+
     '<div id="cres">'+cmdResults()+'</div>';
 }
 
@@ -1533,7 +1534,7 @@ function bind(){
     };
   });
   bindSort();
-  document.querySelectorAll('.card img, .ov-art img').forEach(function(im){ im.onerror=function(){im.remove();}; });
+  document.querySelectorAll('.card>img, .ov-art>img').forEach(function(im){ im.onerror=function(){im.remove();}; });
   var m=$('#minG'); if(m) m.onchange=function(){state.minG=+m.value;render('minG');};
   var a=$('#selA'), b=$('#selB');
   if(a) a.onchange=function(){state.cmdA=a.value;render('selA');};
